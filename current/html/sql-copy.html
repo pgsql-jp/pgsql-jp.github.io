@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>COPY</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="sql-commit-prepared.html" title="COMMIT PREPARED" /><link rel="next" href="sql-create-access-method.html" title="CREATE ACCESS METHOD" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 18.7文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="sql-commands.html" title="SQLコマンド">SQLコマンド</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 18.7 : sql-copy.html">誤訳等の報告
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>COPY</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="sql-commit-prepared.html" title="COMMIT PREPARED" /><link rel="next" href="sql-create-access-method.html" title="CREATE ACCESS METHOD" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 19.0文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="sql-commands.html" title="SQLコマンド">SQLコマンド</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 19.0 : sql-copy.html">誤訳等の報告
                     </a></div></td></tr><tr><td width="10%" align="left"><a accesskey="p" href="sql-commit-prepared.html" title="COMMIT PREPARED">前へ</a> </td><td width="10%" align="left"><a accesskey="u" href="sql-commands.html" title="SQLコマンド">上へ</a></td><td width="60%" align="center">COPY</td><td width="20%" align="right"> <a accesskey="n" href="sql-create-access-method.html" title="CREATE ACCESS METHOD">次へ</a></td></tr></table><hr /></div><div class="refentry" id="SQL-COPY"><div class="titlepage"></div><a id="id-1.9.3.55.1" class="indexterm"></a><div class="refnamediv"><h2><span class="refentrytitle">COPY</span></h2><p>COPY<span class="original">
   &lt;refpurpose&gt;copy data between a file and a table&lt;/refpurpose&gt;
 </span> — ファイルとテーブルの間でデータをコピーする</p></div><div class="refsynopsisdiv"><h2>概要</h2><pre class="synopsis">
@@ -22,9 +22,10 @@ COPY { <em class="replaceable"><code>table_name</code></em> [ ( <em class="repla
     DELIMITER '<em class="replaceable"><code>delimiter_character</code></em>'
     NULL '<em class="replaceable"><code>null_string</code></em>'
     DEFAULT '<em class="replaceable"><code>default_string</code></em>'
-    HEADER [ <em class="replaceable"><code>boolean</code></em> | MATCH ]
+    HEADER [ <em class="replaceable"><code>boolean</code></em> | <em class="replaceable"><code>integer</code></em> | MATCH ]
     QUOTE '<em class="replaceable"><code>quote_character</code></em>'
     ESCAPE '<em class="replaceable"><code>escape_character</code></em>'
+    FORCE_ARRAY [ <em class="replaceable"><code>boolean</code></em> ]
     FORCE_QUOTE { ( <em class="replaceable"><code>column_name</code></em> [, ...] ) | * }
     FORCE_NOT_NULL { ( <em class="replaceable"><code>column_name</code></em> [, ...] ) | * }
     FORCE_NULL { ( <em class="replaceable"><code>column_name</code></em> [, ...] ) | * }
@@ -32,7 +33,7 @@ COPY { <em class="replaceable"><code>table_name</code></em> [ ( <em class="repla
     REJECT_LIMIT <em class="replaceable"><code>maxerror</code></em>
     ENCODING '<em class="replaceable"><code>encoding_name</code></em>'
     LOG_VERBOSITY <em class="replaceable"><code>verbosity</code></em>
-</pre></div><div class="refsect1" id="id-1.9.3.55.5"><h2>説明</h2><span class="original">
+</pre></div><div class="refsect1" id="SQL-COPY-DESCRIPTION"><h2>説明</h2><span class="original">
   &lt;title&gt;Description&lt;/title&gt;
 </span><p>
 <span class="original">
@@ -98,14 +99,14 @@ COPY { <em class="replaceable"><code>table_name</code></em> [ ( <em class="repla
 </span>
 デフォルトでは、<code class="command">COPY</code>は処理中にエラーが発生した場合に失敗します。
 ファイル全体のロードを可能な限り試みるのが望ましい場合、<code class="literal">ON_ERROR</code>句を使用して別の動作を指定できます。
-  </p></div><div class="refsect1" id="id-1.9.3.55.6"><h2>パラメータ</h2><span class="original">
+  </p></div><div class="refsect1" id="SQL-COPY-PARAMETERS"><h2>パラメータ</h2><span class="original">
   &lt;title&gt;Parameters&lt;/title&gt;
-</span><div class="variablelist"><dl class="variablelist"><dt><span class="term"><em class="replaceable"><code>table_name</code></em></span></dt><dd><p>
+</span><div class="variablelist"><dl class="variablelist"><dt id="SQL-COPY-PARAMS-TABLE-NAME"><span class="term"><em class="replaceable"><code>table_name</code></em></span> <a href="#SQL-COPY-PARAMS-TABLE-NAME" class="id_link">#</a></dt><dd><p>
 <span class="original">
       The name (optionally schema-qualified) of an existing table.
 </span>
 既存のテーブルの名前（スキーマ修飾可）です。
-     </p></dd><dt><span class="term"><em class="replaceable"><code>column_name</code></em></span></dt><dd><p>
+     </p></dd><dt id="SQL-COPY-PARAMS-COLUMN-NAME"><span class="term"><em class="replaceable"><code>column_name</code></em></span> <a href="#SQL-COPY-PARAMS-COLUMN-NAME" class="id_link">#</a></dt><dd><p>
 <span class="original">
       An optional list of columns to be copied.  If no column list is
       specified, all columns of the table except generated columns will be
@@ -113,7 +114,7 @@ COPY { <em class="replaceable"><code>table_name</code></em> [ ( <em class="repla
 </span>
 コピー対象の列リストで、省略可能です。
 列リストが指定されていない場合は、生成列を除いてテーブルの全ての列がコピーされます。
-     </p></dd><dt><span class="term"><em class="replaceable"><code>query</code></em></span></dt><dd><p>
+     </p></dd><dt id="SQL-COPY-PARAMS-QUERY"><span class="term"><em class="replaceable"><code>query</code></em></span> <a href="#SQL-COPY-PARAMS-QUERY" class="id_link">#</a></dt><dd><p>
 <span class="original">
       A &lt;link linkend="sql-select"&gt;&lt;command&gt;SELECT&lt;/command&gt;&lt;/link&gt;,
       &lt;link linkend="sql-values"&gt;&lt;command&gt;VALUES&lt;/command&gt;&lt;/link&gt;,
@@ -136,7 +137,7 @@ COPY { <em class="replaceable"><code>table_name</code></em> [ ( <em class="repla
       that expands to multiple statements.
 </span>
 <code class="command">INSERT</code>、<code class="command">UPDATE</code>、<code class="command">DELETE</code>および<code class="command">MERGE</code>の問い合わせについては<code class="literal">RETURNING</code>句を付けなければならず、また、対象のリレーションには、複数の文に展開される条件付きルール、<code class="literal">ALSO</code>ルール、<code class="literal">INSTEAD</code>ルールがあってはなりません。
-     </p></dd><dt><span class="term"><em class="replaceable"><code>filename</code></em></span></dt><dd><p>
+     </p></dd><dt id="SQL-COPY-PARAMS-FILENAME"><span class="term"><em class="replaceable"><code>filename</code></em></span> <a href="#SQL-COPY-PARAMS-FILENAME" class="id_link">#</a></dt><dd><p>
 <span class="original">
       The path name of the input or output file.  An input file name can be
       an absolute or relative path, but an output file name must be an absolute
@@ -146,7 +147,7 @@ COPY { <em class="replaceable"><code>table_name</code></em> [ ( <em class="repla
 入出力ファイルのパス名です。
 入力ファイル名は絶対パスでも相対パスでも記述することができますが、出力ファイル名は絶対パスでなければなりません。
 Windowsユーザの場合、<code class="literal">E''</code>文字列を使用し、パス名内のバックスラッシュを二重にする必要があるかもしれません。
-     </p></dd><dt><span class="term"><code class="literal">PROGRAM</code></span></dt><dd><p>
+     </p></dd><dt id="SQL-COPY-PARAMS-PROGRAM"><span class="term"><code class="literal">PROGRAM</code></span> <a href="#SQL-COPY-PARAMS-PROGRAM" class="id_link">#</a></dt><dd><p>
 <span class="original">
       A command to execute. In &lt;command&gt;COPY FROM&lt;/command&gt;, the input is
       read from standard output of the command, and in &lt;command&gt;COPY TO&lt;/command&gt;,
@@ -165,17 +166,17 @@ Windowsユーザの場合、<code class="literal">E''</code>文字列を使用�
 </span>
 コマンドはシェルから呼び出されることに注意してください。このため信頼できない入力元からの任意の引数を渡す必要がある場合、シェルにとって特殊な意味を持つかもしれない特殊文字の除去やエスケープを注意深く実施してください。
 セキュリティ上の理由のため、固定のコマンド文字列を使用することが最善です。または少なくともユーザからの入力を含めることを避けてください。
-     </p></dd><dt><span class="term"><code class="literal">STDIN</code></span></dt><dd><p>
+     </p></dd><dt id="SQL-COPY-PARAMS-STDIN"><span class="term"><code class="literal">STDIN</code></span> <a href="#SQL-COPY-PARAMS-STDIN" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Specifies that input comes from the client application.
 </span>
 入力がクライアントアプリケーションからであることを指定します。
-     </p></dd><dt><span class="term"><code class="literal">STDOUT</code></span></dt><dd><p>
+     </p></dd><dt id="SQL-COPY-PARAMS-STDOUT"><span class="term"><code class="literal">STDOUT</code></span> <a href="#SQL-COPY-PARAMS-STDOUT" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Specifies that output goes to the client application.
 </span>
 出力がクライアントアプリケーションへであることを指定します。
-     </p></dd><dt><span class="term"><em class="replaceable"><code>boolean</code></em></span></dt><dd><p>
+     </p></dd><dt id="SQL-COPY-PARAMS-BOOLEAN"><span class="term"><em class="replaceable"><code>boolean</code></em></span> <a href="#SQL-COPY-PARAMS-BOOLEAN" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Specifies whether the selected option should be turned on or off.
       You can write &lt;literal&gt;TRUE&lt;/literal&gt;, &lt;literal&gt;ON&lt;/literal&gt;, or
@@ -187,20 +188,54 @@ Windowsユーザの場合、<code class="literal">E''</code>文字列を使用�
 選択したオプションを有効にするか無効にするか指定します。
 オプションを有効にする場合には<code class="literal">TRUE</code>、<code class="literal">ON</code>または<code class="literal">1</code>と書くことができ、無効にする場合には<code class="literal">FALSE</code>、<code class="literal">OFF</code>または<code class="literal">0</code>と書くことができます。
 <em class="replaceable"><code>boolean</code></em>の値は省略することもでき、その場合には<code class="literal">TRUE</code>とみなされます。
-     </p></dd><dt><span class="term"><code class="literal">FORMAT</code></span></dt><dd><p>
+     </p></dd><dt id="SQL-COPY-PARAMS-INTEGER"><span class="term"><em class="replaceable"><code>integer</code></em></span> <a href="#SQL-COPY-PARAMS-INTEGER" class="id_link">#</a></dt><dd><p>
+<span class="original">
+      Specifies a non-negative integer value passed to the selected option.
+</span>
+《機械翻訳》選択したオプションに渡される負でない整数値を指定します。
+     </p></dd><dt id="SQL-COPY-PARAMS-FORMAT"><span class="term"><code class="literal">FORMAT</code></span> <a href="#SQL-COPY-PARAMS-FORMAT" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Selects the data format to be read or written:
       &lt;literal&gt;text&lt;/literal&gt;,
       &lt;literal&gt;csv&lt;/literal&gt; (Comma Separated Values),
+      &lt;literal&gt;json&lt;/literal&gt; (JavaScript Object Notation),
       or &lt;literal&gt;binary&lt;/literal&gt;.
       The default is &lt;literal&gt;text&lt;/literal&gt;.
       See &lt;xref linkend="sql-copy-file-formats"/&gt; below for details.
 </span>
-読み取りまたは書き込みに使用するデータ形式を選択します。
+《マッチ度[73.615635]》《タグ不一致》読み取りまたは書き込みに使用するデータ形式を選択します。
 <code class="literal">text</code>、<code class="literal">csv</code>（カンマ区切り値）、または<code class="literal">binary</code>です。
 デフォルトは<code class="literal">text</code>です。
 詳細は、後述の<a class="xref" href="sql-copy.html#SQL-COPY-FILE-FORMATS" title="ファイルの形式">File Formats</a>を参照してください。
-     </p></dd><dt><span class="term"><code class="literal">FREEZE</code></span></dt><dd><p>
+《機械翻訳》読取りまたは書込みを行うデータフォーマットとして、<code class="literal">text</code>、<code class="literal">csv</code>（カンマ区切り）、<code class="literal">json</code>（JavaScriptオブジェクト表記）または<code class="literal">binary</code>のいずれかを選択します。
+デフォルトは<code class="literal">text</code>です。
+詳細は後述の<a class="xref" href="sql-copy.html#SQL-COPY-FILE-FORMATS" title="ファイルの形式">File Formats</a>を参照してください。
+     </p><p>
+<span class="original">
+      The &lt;literal&gt;json&lt;/literal&gt; option is allowed only in
+      &lt;command&gt;COPY TO&lt;/command&gt;.
+</span>
+《機械翻訳》<code class="literal">json</code>オプションは<code class="command">COPY TO</code>でのみ許可されます。
+     </p><div class="note"><h3 class="title">注記</h3><p>
+<span class="original">
+       In JSON format, SQL &lt;literal&gt;NULL&lt;/literal&gt; values are output as
+       JSON &lt;literal&gt;null&lt;/literal&gt;.  However, a JSON or JSONB column
+       whose value is the JSON literal &lt;literal&gt;null&lt;/literal&gt; is also
+       output as &lt;literal&gt;null&lt;/literal&gt;, making the two cases
+       indistinguishable in the &lt;command&gt;COPY&lt;/command&gt; output.
+       For example:
+</span>
+《機械翻訳》JSON、フォーマット、SQL <code class="literal">NULL</code>値はJSONとして出力されます。
+ただし、JSONまたはjsonbカラムの値がJSONリテラル<code class="literal">NULL</code>である場合も<code class="literal">NULL</code>として出力されます。
+このため<code class="command">COPY</code>出力では2つのケースを区別できません。
+例の場合:.<code class="literal">NULL</code>
+</p><pre class="programlisting">
+COPY (SELECT j FROM (VALUES ('null'::json), (NULL::json)) v(j))
+     TO stdout (FORMAT JSON);
+{"j":null}
+{"j":null}
+</pre><p>
+      </p></div></dd><dt id="SQL-COPY-PARAMS-FREEZE"><span class="term"><code class="literal">FREEZE</code></span> <a href="#SQL-COPY-PARAMS-FREEZE" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Requests copying the data with rows already frozen, just as they
       would be after running the &lt;command&gt;VACUUM FREEZE&lt;/command&gt; command.
@@ -226,31 +261,39 @@ Windowsユーザの場合、<code class="literal">E''</code>文字列を使用�
 </span>
 データのロードに成功すると、他のすべてのセッションから即座にデータが参照可能になることに注意してください。
 これはMVCC可視性に関する一般的な規則に違反しますので、ユーザはこれが引き起こすかもしれない潜在的な問題に注意しなければなりません。
-     </p></dd><dt><span class="term"><code class="literal">DELIMITER</code></span></dt><dd><p>
+     </p></dd><dt id="SQL-COPY-PARAMS-DELIMITER"><span class="term"><code class="literal">DELIMITER</code></span> <a href="#SQL-COPY-PARAMS-DELIMITER" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Specifies the character that separates columns within each row
       (line) of the file.  The default is a tab character in text format,
       a comma in &lt;literal&gt;CSV&lt;/literal&gt; format.
       This must be a single one-byte character.
-      This option is not allowed when using &lt;literal&gt;binary&lt;/literal&gt; format.
+      This option is not allowed when using &lt;literal&gt;binary&lt;/literal&gt; or &lt;literal&gt;json&lt;/literal&gt; format.
 </span>
-ファイルの各行内の列を区切る文字を指定します。
+《マッチ度[81.410256]》《タグ不一致》ファイルの各行内の列を区切る文字を指定します。
 テキスト形式でのデフォルトはタブ文字、<code class="literal">CSV</code>形式ではカンマです。
 これは単一の1バイト文字でなければなりません。
 このオプションは<code class="literal">binary</code>形式を使用する場合は許されません。
-     </p></dd><dt><span class="term"><code class="literal">NULL</code></span></dt><dd><p>
+《機械翻訳》行の各直線（ファイル）内の列を区切る文字を指定します。
+デフォルトは、テキスト形式のタブ文字で、<code class="literal">CSV</code>フォーマットのカンマです。
+これは単一の1バイト文字である必要があります。
+このオプションは、<code class="literal">binary</code>または<code class="literal">json</code>フォーマットを使用する場合は使用できません。
+     </p></dd><dt id="SQL-COPY-PARAMS-NULL"><span class="term"><code class="literal">NULL</code></span> <a href="#SQL-COPY-PARAMS-NULL" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Specifies the string that represents a null value. The default is
       &lt;literal&gt;\N&lt;/literal&gt; (backslash-N) in text format, and an unquoted empty
       string in &lt;literal&gt;CSV&lt;/literal&gt; format. You might prefer an
       empty string even in text format for cases where you don't want to
       distinguish nulls from empty strings.
-      This option is not allowed when using &lt;literal&gt;binary&lt;/literal&gt; format.
+      This option is not allowed when using &lt;literal&gt;binary&lt;/literal&gt; or &lt;literal&gt;json&lt;/literal&gt; format.
 </span>
-NULL値を表す文字列を指定します。
+《マッチ度[84.405941]》《タグ不一致》NULL値を表す文字列を指定します。
 デフォルトは、テキスト形式では<code class="literal">\N</code>（バックスラッシュN）、<code class="literal">CSV</code>形式では引用符のない空文字です。
 NULL値と空文字列を区別する必要がない場合は、テキスト形式であっても空文字列を使用した方が良いかもしれません。
 このオプションは<code class="literal">binary</code>形式を使用する場合は許されません。
+《機械翻訳》文字列を表すNULL値を指定します。
+デフォルトは、テキストフォーマットでは<code class="literal">\N</code>（バックスラッシュ-N）であり、<code class="literal">CSV</code>フォーマットでは引用符で囲まれていない空の文字列です。
+NULLと空の文字列を区別しない場合は、テキストフォーマットであっても空の文字列を使用することをお勧めします。
+このオプションは、<code class="literal">binary</code>または<code class="literal">json</code>フォーマットを使用する場合は使用できません。
      </p><div class="note"><h3 class="title">注記</h3><p>
 <span class="original">
        When using &lt;command&gt;COPY FROM&lt;/command&gt;, any data item that matches
@@ -260,37 +303,55 @@ NULL値と空文字列を区別する必要がない場合は、テキスト形�
 </span>
 <code class="command">COPY FROM</code>の場合、この文字列と一致するデータ要素はNULL値として格納されます。
 <code class="command">COPY TO</code>実行時に使用した同じ文字列を使用するようにしてください。
-      </p></div></dd><dt><span class="term"><code class="literal">DEFAULT</code></span></dt><dd><p>
+      </p></div></dd><dt id="SQL-COPY-PARAMS-DEFAULT"><span class="term"><code class="literal">DEFAULT</code></span> <a href="#SQL-COPY-PARAMS-DEFAULT" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Specifies the string that represents a default value. Each time the string
       is found in the input file, the default value of the corresponding column
       will be used.
       This option is allowed only in &lt;command&gt;COPY FROM&lt;/command&gt;, and only when
-      not using &lt;literal&gt;binary&lt;/literal&gt; format.
+      not using &lt;literal&gt;binary&lt;/literal&gt; or &lt;literal&gt;json&lt;/literal&gt; format.
 </span>
-デフォルト値を表す文字列を指定します。
+《マッチ度[81.493506]》《タグ不一致》デフォルト値を表す文字列を指定します。
 文字列が入力ファイルで見つかるたびに、対応する列のデフォルト値が使用されます。
 このオプションは、<code class="command">COPY FROM</code>でのみ使用でき、<code class="literal">binary</code>形式を使用しない場合にのみ使用できます。
-     </p></dd><dt><span class="term"><code class="literal">HEADER</code></span></dt><dd><p>
+《機械翻訳》文字列を表すデフォルト値を指定します。
+入力した文字列の中にファイルが見つかるたびに、そのデフォルト値に対応するカラムのフォーマットが使用されます。
+このオプションは<code class="command">COPY FROM</code>内でのみ使用できます。
+また、<code class="literal">binary</code>または<code class="literal">json</code>地域を使用しない場合のみ使用できます。
+     </p></dd><dt id="SQL-COPY-PARAMS-HEADER"><span class="term"><code class="literal">HEADER</code></span> <a href="#SQL-COPY-PARAMS-HEADER" class="id_link">#</a></dt><dd><p>
 <span class="original">
-      Specifies that the file contains a header line with the names of each
-      column in the file.  On output, the first line contains the column
-      names from the table.  On input, the first line is discarded when this
-      option is set to &lt;literal&gt;true&lt;/literal&gt; (or equivalent Boolean value).
-      If this option is set to &lt;literal&gt;MATCH&lt;/literal&gt;, the number and names
-      of the columns in the header line must match the actual column names of
-      the table, in order;  otherwise an error is raised.
-      This option is not allowed when using &lt;literal&gt;binary&lt;/literal&gt; format.
-      The &lt;literal&gt;MATCH&lt;/literal&gt; option is only valid for &lt;command&gt;COPY
-      FROM&lt;/command&gt; commands.
+      On output, if this option is set to &lt;literal&gt;true&lt;/literal&gt;
+      (or an equivalent Boolean value), the first line of the output will
+      contain the column names from the table.
+      Integer values &lt;literal&gt;0&lt;/literal&gt; and &lt;literal&gt;1&lt;/literal&gt; are
+      accepted as Boolean values, but other integers are not allowed for
+      &lt;command&gt;COPY TO&lt;/command&gt; commands.
 </span>
-ファイルがファイル内の各列の名前を持つヘッダ行を含むことを指定します。
-出力時には、最初の行にテーブルの列名が含まれます。
-入力時には、このオプションが<code class="literal">true</code>(または同等の論理値)に設定されている場合、最初の行は破棄されます。
-このオプションが<code class="literal">MATCH</code>に設定されている場合、ヘッダ行の列の番号と名前が、テーブルの実際の列名と順番に一致しなければなりません。一致しない場合は、エラーが発生します。
-<code class="literal">binary</code>形式を使用している場合、このオプションは使用できません。
-<code class="literal">MATCH</code>オプションは<code class="command">COPY FROM</code>コマンドでのみ有効です。
-     </p></dd><dt><span class="term"><code class="literal">QUOTE</code></span></dt><dd><p>
+《機械翻訳》このオプションが<code class="literal">true</code>（またはそれと同等のブール値）に設定されている場合、出力される最初の直線には、そのカラムのテーブル名が含まれます。
+整数値<code class="literal">0</code>および<code class="literal">1</code>はブール値として受け入れられますが、<code class="command">COPY TO</code>コマンドでは他の整数は使用できません。
+     </p><p>
+<span class="original">
+      On input, if this option is set to &lt;literal&gt;true&lt;/literal&gt;
+      (or an equivalent Boolean value), the first line of the input is
+      discarded.  If set to a non-negative integer, that number of
+      lines are discarded.  If set to &lt;literal&gt;MATCH&lt;/literal&gt;, the first line
+      is discarded, and it must contain column names that exactly match the
+      table's columns, in both number and order; otherwise, an error is raised.
+      The &lt;literal&gt;MATCH&lt;/literal&gt; value is only valid for
+      &lt;command&gt;COPY FROM&lt;/command&gt; commands.
+</span>
+《機械翻訳》入力に対して、このオプションが<code class="literal">true</code>（または同等のブール値）に設定されている場合、入力の最初の直線が破棄されます。
+負でない整数に設定されている場合、その数の行が破棄されます。
+<code class="literal">MATCH</code>に設定されている場合、最初の直線が破棄されます。
+このカラムには、テーブルの列を正確にマッチするオーダー名が番号との両方で含まれている必要があります。
+それ以外の場合はエラーが発生します。
+<code class="literal">MATCH</code>値は<code class="command">COPY FROM</code>コマンドでのみ有効です。
+     </p><p>
+<span class="original">
+      This option is not allowed when using &lt;literal&gt;binary&lt;/literal&gt; or &lt;literal&gt;json&lt;/literal&gt; format.
+</span>
+《機械翻訳》このオプションは、<code class="literal">binary</code>または<code class="literal">json</code>フォーマットでは使用できません。
+     </p></dd><dt id="SQL-COPY-PARAMS-QUOTE"><span class="term"><code class="literal">QUOTE</code></span> <a href="#SQL-COPY-PARAMS-QUOTE" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Specifies the quoting character to be used when a data value is quoted.
       The default is double-quote.
@@ -301,7 +362,7 @@ NULL値と空文字列を区別する必要がない場合は、テキスト形�
 デフォルトは二重引用符です。
 これは単一の1バイト文字でなければなりません。
 このオプションは<code class="literal">CSV</code>形式を使用する場合にのみ許されます。
-     </p></dd><dt><span class="term"><code class="literal">ESCAPE</code></span></dt><dd><p>
+     </p></dd><dt id="SQL-COPY-PARAMS-ESCAPE"><span class="term"><code class="literal">ESCAPE</code></span> <a href="#SQL-COPY-PARAMS-ESCAPE" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Specifies the character that should appear before a
       data character that matches the &lt;literal&gt;QUOTE&lt;/literal&gt; value.
@@ -314,7 +375,18 @@ NULL値と空文字列を区別する必要がない場合は、テキスト形�
 デフォルトは<code class="literal">QUOTE</code>の値と同じです（このためデータ内に引用符用文字があるときは二つ続けます）。
 これは単一の1バイト文字でなければなりません。
 このオプションは<code class="literal">CSV</code>形式を使用する場合のみ許されます。
-     </p></dd><dt><span class="term"><code class="literal">FORCE_QUOTE</code></span></dt><dd><p>
+     </p></dd><dt id="SQL-COPY-PARAMS-FORCE-ARRAY"><span class="term"><code class="literal">FORCE_ARRAY</code></span> <a href="#SQL-COPY-PARAMS-FORCE-ARRAY" class="id_link">#</a></dt><dd><p>
+<span class="original">
+      Force output of square brackets as array decorations at the beginning
+      and end of output, and commas between the rows. It is allowed only in
+      &lt;command&gt;COPY TO&lt;/command&gt;, and only when using
+      &lt;literal&gt;json&lt;/literal&gt; format. The default is
+      &lt;literal&gt;false&lt;/literal&gt;.
+</span>
+《機械翻訳》出力の先頭と末尾に大括弧修飾として配列の出力を強制し、行間にカンマを使用します。
+これは<code class="command">COPY TO</code>でのみ使用でき、<code class="literal">json</code>フォーマットを使用する場合にのみ使用できます。
+デフォルトは<code class="literal">false</code>.
+     </p></dd><dt id="SQL-COPY-PARAMS-FORCE-QUOTE"><span class="term"><code class="literal">FORCE_QUOTE</code></span> <a href="#SQL-COPY-PARAMS-FORCE-QUOTE" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Forces quoting to be
       used for all non-&lt;literal&gt;NULL&lt;/literal&gt; values in each specified column.
@@ -327,7 +399,7 @@ NULL値と空文字列を区別する必要がない場合は、テキスト形�
 <code class="literal">NULL</code>出力は引用符で囲まれません。
 <code class="literal">*</code>が指定された場合、非<code class="literal">NULL</code>値はすべての列で引用符付けされます。
 このオプションは<code class="command">COPY TO</code>において、かつ、<code class="literal">CSV</code>形式を使用する場合のみ許されます。
-     </p></dd><dt><span class="term"><code class="literal">FORCE_NOT_NULL</code></span></dt><dd><p>
+     </p></dd><dt id="SQL-COPY-PARAMS-FORCE-NOT-NULL"><span class="term"><code class="literal">FORCE_NOT_NULL</code></span> <a href="#SQL-COPY-PARAMS-FORCE-NOT-NULL" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Do not match the specified columns' values against the null string.
       In the default case where the null string is empty, this means that
@@ -341,7 +413,7 @@ NULL値と空文字列を区別する必要がない場合は、テキスト形�
 NULL文字列が空であるデフォルトでは、空の値は引用符付けされていなくてもNULLではなく長さが0の文字列として読み取られることを意味します。
 <code class="literal">*</code>が指定されている場合、このオプションはすべての列に適用されます。
 このオプションは<code class="command">COPY FROM</code>で、かつ、<code class="literal">CSV</code>形式を使用する場合のみで許されます。
-     </p></dd><dt><span class="term"><code class="literal">FORCE_NULL</code></span></dt><dd><p>
+     </p></dd><dt id="SQL-COPY-PARAMS-FORCE-NULL"><span class="term"><code class="literal">FORCE_NULL</code></span> <a href="#SQL-COPY-PARAMS-FORCE-NULL" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Match the specified columns' values against the null string, even
       if it has been quoted, and if a match is found set the value to
@@ -355,39 +427,56 @@ NULL文字列が空であるデフォルトでは、空の値は引用符付け�
 NULL文字列が空であるデフォルトでは、引用符付きの空文字列をNULLに変換します。
 <code class="literal">*</code>が指定されている場合、このオプションはすべての列に適用されます。
 このオプションは<code class="command">COPY FROM</code>で、かつ<code class="literal">CSV</code>形式を使用する場合のみ許されます。
-     </p></dd><dt><span class="term"><code class="literal">ON_ERROR</code></span></dt><dd><p>
+     </p></dd><dt id="SQL-COPY-PARAMS-ON-ERROR"><span class="term"><code class="literal">ON_ERROR</code></span> <a href="#SQL-COPY-PARAMS-ON-ERROR" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Specifies how to behave when encountering an error converting a column's
       input value into its data type.
       An &lt;replaceable class="parameter"&gt;error_action&lt;/replaceable&gt; value of
       &lt;literal&gt;stop&lt;/literal&gt; means fail the command, while
-      &lt;literal&gt;ignore&lt;/literal&gt; means discard the input row and continue with the next one.
+      &lt;literal&gt;ignore&lt;/literal&gt; means discard the input row and continue with the next one,
+      and &lt;literal&gt;set_null&lt;/literal&gt; means replace the field containing the invalid
+      input value with a null value and continue to the next field.
       The default is &lt;literal&gt;stop&lt;/literal&gt;.
 </span>
-列の入力値をそのデータ型に変換する際にエラーが発生した場合の動作を指定します。
+《マッチ度[66.262626]》《タグ不一致》列の入力値をそのデータ型に変換する際にエラーが発生した場合の動作を指定します。
 <em class="replaceable"><code>error_action</code></em>の値が<code class="literal">stop</code>の場合、コマンドは失敗します。<code class="literal">ignore</code>の場合、入力行は破棄され、次の行に移ります。
+デフォルトは<code class="literal">stop</code>です。
+《機械翻訳》エラーの入力値をカラムのデータタイプに変換するエラーが検出されたときの動作を指定します。
+<em class="replaceable"><code>error_action</code></em>値が<code class="literal">stop</code>の場合は行が失敗したことを意味し、<code class="literal">ignore</code>入力されたフィールドを破棄して次のNULL値に進むことを意味し、<code class="literal">set_NULL</code>無効な入力値を含むフィールドを天井に置き換えて次の天井に進むことを意味します。
 デフォルトは<code class="literal">stop</code>です。
      </p><p>
 <span class="original">
-      The &lt;literal&gt;ignore&lt;/literal&gt; option is applicable only for &lt;command&gt;COPY FROM&lt;/command&gt;
+      The &lt;literal&gt;ignore&lt;/literal&gt; and &lt;literal&gt;set_null&lt;/literal&gt;
+      options are applicable only for &lt;command&gt;COPY FROM&lt;/command&gt;
       when the &lt;literal&gt;FORMAT&lt;/literal&gt; is &lt;literal&gt;text&lt;/literal&gt; or &lt;literal&gt;csv&lt;/literal&gt;.
 </span>
-<code class="literal">ignore</code>オプションは、<code class="literal">FORMAT</code>が<code class="literal">text</code>または<code class="literal">csv</code>の場合の<code class="command">COPY FROM</code>にのみ適用できます。
+《マッチ度[77.725118]》《タグ不一致》<code class="literal">ignore</code>オプションは、<code class="literal">FORMAT</code>が<code class="literal">text</code>または<code class="literal">csv</code>の場合の<code class="command">COPY FROM</code>にのみ適用できます。
+《機械翻訳》<code class="literal">ignore</code>および<code class="literal">set_NULL</code>オプションは、<code class="command">COPY FROM</code><code class="literal">FORMAT</code>が<code class="literal">text</code>または<code class="literal">csv</code>である場合にのみ適用されます。
      </p><p>
 <span class="original">
-      A &lt;literal&gt;NOTICE&lt;/literal&gt; message containing the ignored row count is
-      emitted at the end of the &lt;command&gt;COPY FROM&lt;/command&gt; if at least one
-      row was discarded. When &lt;literal&gt;LOG_VERBOSITY&lt;/literal&gt; option is set to
-      &lt;literal&gt;verbose&lt;/literal&gt;, a &lt;literal&gt;NOTICE&lt;/literal&gt; message
-      containing the line of the input file and the column name whose input
-      conversion has failed is emitted for each discarded row.
-      When it is set to &lt;literal&gt;silent&lt;/literal&gt;, no message is emitted
-      regarding ignored rows.
+      If &lt;literal&gt;ON_ERROR&lt;/literal&gt; is set to &lt;literal&gt;ignore&lt;/literal&gt; or
+      &lt;literal&gt;set_null&lt;/literal&gt;, a &lt;literal&gt;NOTICE&lt;/literal&gt; message is emitted at the end of the
+      &lt;command&gt;COPY FROM&lt;/command&gt; command containing the count of rows that were ignored or
+      changed, if at least one row was affected.
 </span>
-少なくとも1行が破棄された場合、<code class="command">COPY FROM</code>の最後に、無視された行数を含む<code class="literal">NOTICE</code>メッセージが出力されます。
-<code class="literal">LOG_VERBOSITY</code>オプションが<code class="literal">verbose</code>に設定されている場合、破棄された各行に対して、入力ファイルの行と入力変換に失敗した列名を含む<code class="literal">NOTICE</code>メッセージが出力されます。
-<code class="literal">silent</code>に設定されている場合、無視された行に関してメッセージは出力されません。
-     </p></dd><dt><span class="term"><code class="literal">REJECT_LIMIT</code></span></dt><dd><p>
+《機械翻訳》<code class="literal">ON_ERROR</code>が<code class="literal">ignore</code>または<code class="literal">set_NULL</code>に設定されている場合、少なくとも1つのメッセージが影響を受けていれば、<code class="literal">NOTICE</code>コマンドは<code class="command">COPY FROM</code>無視または変更された行のカウントを含む行の最後にエミットされます。
+     </p><p>
+<span class="original">
+      When &lt;literal&gt;LOG_VERBOSITY&lt;/literal&gt; option is set to &lt;literal&gt;verbose&lt;/literal&gt;,
+      for &lt;literal&gt;ignore&lt;/literal&gt; option, a &lt;literal&gt;NOTICE&lt;/literal&gt; message
+      containing the line of the input file and the column name whose input
+      conversion has failed is emitted for each discarded row;
+      for &lt;literal&gt;set_null&lt;/literal&gt; option, a &lt;literal&gt;NOTICE&lt;/literal&gt;
+      message containing the line of the input file and the column name where
+      value was replaced with &lt;literal&gt;NULL&lt;/literal&gt; for each input conversion
+      failure.
+      When it is set to &lt;literal&gt;silent&lt;/literal&gt;, no message is emitted
+      regarding input conversion failed rows.
+</span>
+《機械翻訳》<code class="literal">LOG_VERBOSITY</code>オプションが<code class="literal">verbose</code>に設定されている場合、<code class="literal">ignore</code>オプションでは、<code class="literal">NOTICE</code>入力されたメッセージの直線を含むファイルと、入力されたカラムが失敗した名前の変換が、破棄された行ごとにエミットされます。
+<code class="literal">set_NULL</code>オプションでは、<code class="literal">NOTICE</code>入力されたメッセージの直線を含むファイルと、値が置き換えられた名前のカラム<code class="literal">NULL</code>は、入力された変換の失敗ごとにエミットされます。
+<code class="literal">silent</code>に設定されている場合、入力された変換の失敗した行に関してメッセージはエミットされません。
+     </p></dd><dt id="SQL-COPY-PARAMS-REJECT-LIMIT"><span class="term"><code class="literal">REJECT_LIMIT</code></span> <a href="#SQL-COPY-PARAMS-REJECT-LIMIT" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Specifies the maximum number of errors tolerated while converting a
       column's input value to its data type, when &lt;literal&gt;ON_ERROR&lt;/literal&gt; is
@@ -404,7 +493,7 @@ NULL文字列が空であるデフォルトでは、引用符付きの空文字�
 入力が指定された値よりも多くのエラーを引き起こした場合、<code class="command">COPY</code>コマンドは<code class="literal">ON_ERROR</code>が<code class="literal">ignore</code>に設定されている場合でも失敗します。
 この句は<code class="literal">ON_ERROR</code>=<code class="literal">ignore</code>と組み合わせて使用することが必要で、また<em class="replaceable"><code>maxerror</code></em>は正の<code class="type">bigint</code>でなければなりません。
 指定されていない場合、<code class="literal">ON_ERROR</code>=<code class="literal">ignore</code>はエラーの数に制限がないため、<code class="command">COPY</code>はエラーのあるデータをすべてスキップします。
-     </p></dd><dt><span class="term"><code class="literal">ENCODING</code></span></dt><dd><p>
+     </p></dd><dt id="SQL-COPY-PARAMS-ENCODING"><span class="term"><code class="literal">ENCODING</code></span> <a href="#SQL-COPY-PARAMS-ENCODING" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Specifies that the file is encoded in the &lt;replaceable
       class="parameter"&gt;encoding_name&lt;/replaceable&gt;.  If this option is
@@ -414,7 +503,7 @@ NULL文字列が空であるデフォルトでは、引用符付きの空文字�
 ファイルが<em class="replaceable"><code>encoding_name</code></em>で符号化されていることを指定します。
 このオプションが省略された場合、現在のクライアント符号化方式が使用されます。
 後述の注釈を参照してください。
-     </p></dd><dt><span class="term"><code class="literal">LOG_VERBOSITY</code></span></dt><dd><p>
+     </p></dd><dt id="SQL-COPY-PARAMS-LOG-VERBOSITY"><span class="term"><code class="literal">LOG_VERBOSITY</code></span> <a href="#SQL-COPY-PARAMS-LOG-VERBOSITY" class="id_link">#</a></dt><dd><p>
 <span class="original">
       Specifies the amount of messages emitted by a &lt;command&gt;COPY&lt;/command&gt;
       command: &lt;literal&gt;default&lt;/literal&gt;, &lt;literal&gt;verbose&lt;/literal&gt;, or
@@ -430,10 +519,12 @@ NULL文字列が空であるデフォルトでは、引用符付きの空文字�
      </p><p>
 <span class="original">
       This is currently used in &lt;command&gt;COPY FROM&lt;/command&gt; command when
-      &lt;literal&gt;ON_ERROR&lt;/literal&gt; option is set to &lt;literal&gt;ignore&lt;/literal&gt;.
+      &lt;literal&gt;ON_ERROR&lt;/literal&gt; option is set to &lt;literal&gt;ignore&lt;/literal&gt;
+      or &lt;literal&gt;set_null&lt;/literal&gt;.
 </span>
-これは現在、<code class="literal">ON_ERROR</code>オプションが<code class="literal">ignore</code>に設定されている場合に<code class="command">COPY FROM</code>コマンドで使用されます。
-      </p></dd><dt><span class="term"><code class="literal">WHERE</code></span></dt><dd><p>
+《マッチ度[74.705882]》《タグ不一致》これは現在、<code class="literal">ON_ERROR</code>オプションが<code class="literal">ignore</code>に設定されている場合に<code class="command">COPY FROM</code>コマンドで使用されます。
+《機械翻訳》これは現在、<code class="command">COPY FROM</code>コマンドで<code class="literal">ON_ERROR</code>オプションが<code class="literal">ignore</code>または<code class="literal">set_NULL</code>に設定されている場合に使用されます。
+      </p></dd><dt id="SQL-COPY-PARAMS-WHERE"><span class="term"><code class="literal">WHERE</code></span> <a href="#SQL-COPY-PARAMS-WHERE" class="id_link">#</a></dt><dd><p>
 <span class="original">
     The optional &lt;literal&gt;WHERE&lt;/literal&gt; clause has the general form
 </span>
@@ -454,14 +545,16 @@ WHERE <em class="replaceable"><code>condition</code></em>
 変数参照を実際の行の値で置き換えた時に真を返す場合に、行は条件を満たします。
    </p><p>
 <span class="original">
-    Currently, subqueries and generated columns are not allowed in
-    &lt;literal&gt;WHERE&lt;/literal&gt; expressions, and the evaluation does not see
-    any changes made by the &lt;command&gt;COPY&lt;/command&gt; itself (this matters
-    when the expression contains calls to &lt;literal&gt;VOLATILE&lt;/literal&gt;
-    functions).
+    Currently, subqueries, system columns, and generated columns are not
+    allowed in &lt;literal&gt;WHERE&lt;/literal&gt; expressions, and the evaluation
+    does not see any changes made by the &lt;command&gt;COPY&lt;/command&gt; itself
+    (this matters when the expression contains calls to
+    &lt;literal&gt;VOLATILE&lt;/literal&gt; functions).
 </span>
-今のところ、<code class="literal">WHERE</code>式の中では、副問い合わせと生成列は認められていませんし、評価は<code class="command">COPY</code>自身により行われた変更を見ることはありません（これは、式が<code class="literal">VOLATILE</code>関数の呼び出しを含む場合に問題になります）。
-   </p></dd></dl></div></div><div class="refsect1" id="id-1.9.3.55.7"><h2>出力</h2><span class="original">
+《マッチ度[87.500000]》今のところ、<code class="literal">WHERE</code>式の中では、副問い合わせと生成列は認められていませんし、評価は<code class="command">COPY</code>自身により行われた変更を見ることはありません（これは、式が<code class="literal">VOLATILE</code>関数の呼び出しを含む場合に問題になります）。
+《機械翻訳》現在、副問い合わせ、システム列、生成された列は<code class="literal">WHERE</code>式の中では許されません。
+また、評価は<code class="command">COPY</code>自分自身によってなされた変更を参照しません（これは式包含が<code class="literal">VOLATILE</code>関数を呼び出す時に問題になります）。
+   </p></dd></dl></div></div><div class="refsect1" id="SQL-COPY-OUTPUTS"><h2>出力</h2><span class="original">
   &lt;title&gt;Outputs&lt;/title&gt;
 </span><p>
 <span class="original">
@@ -487,25 +580,30 @@ COPY <em class="replaceable"><code>count</code></em>
 </span>
 <span class="application">psql</span>はコマンドが<code class="literal">COPY ... TO STDOUT</code>であった場合、および、それと同等な<span class="application">psql</span>のメタコマンド<code class="literal">\copy ... to stdout</code>であった場合は、このコマンドタグを表示しません。
 これは、コマンドタグが表示されたデータと混同されないようにするためです。
-   </p></div></div><div class="refsect1" id="id-1.9.3.55.8"><h2>注釈</h2><span class="original">
+   </p></div></div><div class="refsect1" id="SQL-COPY-NOTES"><h2>注釈</h2><span class="original">
   &lt;title&gt;Notes&lt;/title&gt;
 </span><p>
 <span class="original">
     &lt;command&gt;COPY TO&lt;/command&gt; can be used with plain
-    tables and populated materialized views.
-    For example,
-    &lt;literal&gt;COPY &lt;replaceable class="parameter"&gt;table&lt;/replaceable&gt;
-    TO&lt;/literal&gt; copies the same rows as
+    tables, populated materialized views, and partitioned tables.
+    For non-partitioned tables, COPY &lt;replaceable class="parameter"&gt;table&lt;/replaceable&gt;
+    copies the same rows as
     &lt;literal&gt;SELECT * FROM ONLY &lt;replaceable class="parameter"&gt;table&lt;/replaceable&gt;&lt;/literal&gt;.
+    For partitioned tables, it copies the same rows as
+    &lt;literal&gt;SELECT * FROM &lt;replaceable class="parameter"&gt;table&lt;/replaceable&gt;&lt;/literal&gt;.
     However it doesn't directly support other relation types,
-    such as partitioned tables, inheritance child tables, or views.
+    such as inheritance child tables, or views.
     To copy all rows from such relations, use &lt;literal&gt;COPY (SELECT * FROM
     &lt;replaceable class="parameter"&gt;table&lt;/replaceable&gt;) TO&lt;/literal&gt;.
 </span>
-<code class="command">COPY TO</code>は通常のテーブルとデータが格納されたマテリアライズドビューで使用できます。
+《マッチ度[67.690058]》《タグ不一致》<code class="command">COPY TO</code>は通常のテーブルとデータが格納されたマテリアライズドビューで使用できます。
 例えば、<code class="literal">COPY <em class="replaceable"><code>table</code></em> TO</code>は<code class="literal">SELECT * FROM ONLY <em class="replaceable"><code>table</code></em></code>と同じ行をコピーします。
 ただし、パーティションテーブル、継承の子テーブル、またはビューなど、他のリレーションタイプを直接サポートすることはありません。
 このようなリレーションからすべての行をコピーするには、<code class="literal">COPY (SELECT * FROM <em class="replaceable"><code>table</code></em>) TO</code>を使用します。
+《機械翻訳》<code class="command">COPY TO</code>は通常のテーブル、データが格納されたマテリアライズドビュー、およびパーティションテーブルで使用できます。
+非パーティションテーブルの場合、COPY <em class="replaceable"><code>table</code></em>は<code class="literal">SELECT * FROM ONLY <em class="replaceable"><code>table</code></em></code>と同じ行をコピーします。パーティションテーブルの場合、COPY <em class="replaceable"><code>table</code></em>は<code class="literal">SELECT * FROM <em class="replaceable"><code>table</code></em></code>と同じ行をコピーします。
+しかし、他のリレーションタイプ（継承の子テーブルやビューなど）については直接サポートされていません。
+このようなリレーションからすべての行をコピーするには、<code class="literal">COPY (SELECT * FROM <em class="replaceable"><code>table</code></em>) TO</code>を使用してください。
    </p><p>
 <span class="original">
     &lt;command&gt;COPY FROM&lt;/command&gt; can be used with plain, foreign, or
@@ -1077,7 +1175,7 @@ OIDシステム列は<span class="productname">PostgreSQL</span>の現在のバ�
 </span>
 読み込み側は、フィールドカウントワードが-1でも、想定した列数でもなかった場合はエラーを報告しなければなりません。
 これにより、何らかの理由でデータと一致しなかったことを判定する特別な検査を行うことが可能になります。
-    </p></div></div></div><div class="refsect1" id="id-1.9.3.55.10"><h2>例</h2><span class="original">
+    </p></div></div></div><div class="refsect1" id="SQL-COPY-EXAMPLES"><h2>例</h2><span class="original">
   &lt;title&gt;Examples&lt;/title&gt;
 </span><p>
 <span class="original">
@@ -1089,6 +1187,25 @@ OIDシステム列は<span class="productname">PostgreSQL</span>の現在のバ�
 COPY country TO STDOUT (DELIMITER '|');
 </pre><p>
   </p><p>
+<span class="original">
+   When the &lt;literal&gt;FORCE_ARRAY&lt;/literal&gt; option is enabled,
+   the entire output is wrapped in a single JSON array with rows separated by commas:
+</span>
+《機械翻訳》<code class="literal">FORCE_ARRAY</code>オプションが使用可能な場合、出力全体が単一のJSON配列にラップされ、行はカンマで区切られます:。
+</p><pre class="programlisting">
+COPY (SELECT * FROM (VALUES(1),(2)) val(id)) TO STDOUT  (FORMAT JSON, FORCE_ARRAY);
+</pre><p>
+<span class="original">
+The output is as follows:
+</span>
+《機械翻訳》出力は次のようになります。
+</p><pre class="screen">
+[
+ {"id":1}
+,{"id":2}
+]
+</pre><p>
+</p><p>
 <span class="original">
    To copy data from a file into the &lt;literal&gt;country&lt;/literal&gt; table:
 </span>
@@ -1153,7 +1270,7 @@ ZW      ZIMBABWE
 0000140  \0 002   Z   M  \0  \0  \0 006   Z   A   M   B   I   A 377 377
 0000160 377 377  \0 003  \0  \0  \0 002   Z   W  \0  \0  \0  \b   Z   I
 0000200   M   B   A   B   W   E 377 377 377 377 377 377
-</pre></div><div class="refsect1" id="id-1.9.3.55.11"><h2>互換性</h2><span class="original">
+</pre></div><div class="refsect1" id="SQL-COPY-COMPATIBILITY"><h2>互換性</h2><span class="original">
   &lt;title&gt;Compatibility&lt;/title&gt;
 </span><p>
 <span class="original">
@@ -1216,4 +1333,4 @@ COPY [ BINARY ] <em class="replaceable"><code>table_name</code></em>
     [ WITH NULL AS '<em class="replaceable"><code>null_string</code></em>' ]
 </pre></div><div class="refsect1" id="id-1.9.3.55.12"><h2>関連項目</h2><span class="original">
   &lt;title&gt;See Also&lt;/title&gt;
-</span><span class="simplelist"><a class="xref" href="progress-reporting.html#COPY-PROGRESS-REPORTING" title="27.4.3. COPYの進捗状況のレポート">27.4.3</a></span></div></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="sql-commit-prepared.html" title="COMMIT PREPARED">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="sql-commands.html" title="SQLコマンド">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="sql-create-access-method.html" title="CREATE ACCESS METHOD">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">COMMIT PREPARED </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 18.7文書">ホーム</a></td><td width="40%" align="right" valign="top"> CREATE ACCESS METHOD</td></tr></table></div></body></html>
+</span><span class="simplelist"><a class="xref" href="progress-reporting.html#COPY-PROGRESS-REPORTING" title="27.4.3. COPYの進捗状況のレポート">27.4.3</a></span></div></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="sql-commit-prepared.html" title="COMMIT PREPARED">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="sql-commands.html" title="SQLコマンド">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="sql-create-access-method.html" title="CREATE ACCESS METHOD">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">COMMIT PREPARED </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 19.0文書">ホーム</a></td><td width="40%" align="right" valign="top"> CREATE ACCESS METHOD</td></tr></table></div></body></html>

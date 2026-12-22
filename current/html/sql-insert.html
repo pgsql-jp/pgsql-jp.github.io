@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>INSERT</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="sql-importforeignschema.html" title="IMPORT FOREIGN SCHEMA" /><link rel="next" href="sql-listen.html" title="LISTEN" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 18.7文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="sql-commands.html" title="SQLコマンド">SQLコマンド</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 18.7 : sql-insert.html">誤訳等の報告
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>INSERT</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="sql-importforeignschema.html" title="IMPORT FOREIGN SCHEMA" /><link rel="next" href="sql-listen.html" title="LISTEN" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 19.0文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="sql-commands.html" title="SQLコマンド">SQLコマンド</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 19.0 : sql-insert.html">誤訳等の報告
                     </a></div></td></tr><tr><td width="10%" align="left"><a accesskey="p" href="sql-importforeignschema.html" title="IMPORT FOREIGN SCHEMA">前へ</a> </td><td width="10%" align="left"><a accesskey="u" href="sql-commands.html" title="SQLコマンド">上へ</a></td><td width="60%" align="center">INSERT</td><td width="20%" align="right"> <a accesskey="n" href="sql-listen.html" title="LISTEN">次へ</a></td></tr></table><hr /></div><div class="refentry" id="SQL-INSERT"><div class="titlepage"></div><a id="id-1.9.3.152.1" class="indexterm"></a><div class="refnamediv"><h2><span class="refentrytitle">INSERT</span></h2><p>INSERT<span class="original">
   &lt;refpurpose&gt;create new rows in a table&lt;/refpurpose&gt;
 </span> — テーブルに新しい行を作成する</p></div><div class="refsynopsisdiv"><h2>概要</h2><pre class="synopsis">
@@ -25,6 +25,7 @@ INSERT INTO <em class="replaceable"><code>table_name</code></em> [ AS <em class=
 <span class="phrase">また<em class="replaceable"><code>conflict_action</code></em>は以下のいずれかです。</span>
 
     DO NOTHING
+    DO SELECT [ FOR { UPDATE | NO KEY UPDATE | SHARE | KEY SHARE } ] [ WHERE <em class="replaceable"><code>condition</code></em> ]
     DO UPDATE SET { <em class="replaceable"><code>column_name</code></em> = { <em class="replaceable"><code>expression</code></em> | DEFAULT } |
                     ( <em class="replaceable"><code>column_name</code></em> [, ...] ) = [ ROW ] ( { <em class="replaceable"><code>expression</code></em> | DEFAULT } [, ...] ) |
                     ( <em class="replaceable"><code>column_name</code></em> [, ...] ) = ( <em class="replaceable"><code>sub-SELECT</code></em> )
@@ -86,33 +87,45 @@ INSERT INTO <em class="replaceable"><code>table_name</code></em> [ AS <em class=
 <span class="original">
    The optional &lt;literal&gt;RETURNING&lt;/literal&gt; clause causes &lt;command&gt;INSERT&lt;/command&gt;
    to compute and return value(s) based on each row actually inserted
-   (or updated, if an &lt;literal&gt;ON CONFLICT DO UPDATE&lt;/literal&gt; clause was
-   used).  This is primarily useful for obtaining values that were
+   (or selected or updated, if an &lt;literal&gt;ON CONFLICT DO SELECT/UPDATE&lt;/literal&gt;
+   clause was used).  This is primarily useful for obtaining values that were
    supplied by defaults, such as a serial sequence number.  However,
    any expression using the table's columns is allowed.  The syntax of
    the &lt;literal&gt;RETURNING&lt;/literal&gt; list is identical to that of the output
    list of &lt;command&gt;SELECT&lt;/command&gt;.  Only rows that were successfully
-   inserted or updated will be returned.  For example, if a row was
-   locked but not updated because an &lt;literal&gt;ON CONFLICT DO UPDATE
-   ... WHERE&lt;/literal&gt; clause &lt;replaceable
-   class="parameter"&gt;condition&lt;/replaceable&gt; was not satisfied, the
-   row will not be returned.
+   inserted, updated, or selected will be returned.  For example, if a row was
+   locked but not updated or selected because an &lt;literal&gt;ON CONFLICT ...
+   WHERE&lt;/literal&gt; clause &lt;replaceable class="parameter"&gt;condition&lt;/replaceable&gt;
+   was not satisfied, the row will not be returned.
 </span>
-<code class="literal">RETURNING</code>句を指定すると、<code class="command">INSERT</code>は実際に挿入された（あるいは<code class="literal">ON CONFLICT DO UPDATE</code>句によって更新された）各行に基づいて計算された値を返すようになります。
+《マッチ度[88.429752]》<code class="literal">RETURNING</code>句を指定すると、<code class="command">INSERT</code>は実際に挿入された（あるいは<code class="literal">ON CONFLICT DO UPDATE</code>句によって更新された）各行に基づいて計算された値を返すようになります。
 これは、通番のシーケンス番号など、デフォルトで与えられた値を取り出す時に主に便利です。
 しかし、そのテーブルの列を使用した任意の式を指定することができます。
 <code class="literal">RETURNING</code>リストの構文は<code class="command">SELECT</code>の出力リストと同一です。
 挿入または更新に成功した行だけが返されます。
 例えば、行がロックされていて、<code class="literal">ON CONFLICT DO UPDATE ... WHERE</code>句の <em class="replaceable"><code>condition</code></em>が満たされなかったために更新されなかった行は返されません。
+《機械翻訳》オプショナル<code class="literal">RETURNING</code>句を指定すると、実際に挿入（または、<code class="literal">ON CONFLICT DO SELECT/UPDATE</code>行が使用された場合は選択または更新）された各句に基づいて<code class="command">INSERT</code>が値を計算して返すようにします。
+これは主に、提供される順序番号など、デフォルトではシリアルであった値を取得する場合に役立ちます。
+ただし、テーブルの列を使用する式はすべて許可されます。
+<code class="literal">RETURNING</code>リストの構文は、<code class="command">SELECT</code>の出力リストのと同じです。
+正常に挿入、更新または選択された行のみが返されます。
+例では、行がロックされていても、<code class="literal">ON CONFLICT ... WHERE</code>句<em class="replaceable"><code>condition</code></em>が満たされなかったために選択または更新されなかった場合、行は返されません。
   </p><p>
 <span class="original">
    You must have &lt;literal&gt;INSERT&lt;/literal&gt; privilege on a table in
    order to insert into it.  If &lt;literal&gt;ON CONFLICT DO UPDATE&lt;/literal&gt; is
    present, &lt;literal&gt;UPDATE&lt;/literal&gt; privilege on the table is also
-   required.
+   required.  If &lt;literal&gt;ON CONFLICT DO SELECT&lt;/literal&gt; is present,
+   &lt;literal&gt;SELECT&lt;/literal&gt; privilege on the table is required.
+   If &lt;literal&gt;ON CONFLICT DO SELECT FOR UPDATE/SHARE&lt;/literal&gt; is used,
+   &lt;literal&gt;UPDATE&lt;/literal&gt; privilege is required on at least one
+   column, in addition to &lt;literal&gt;SELECT&lt;/literal&gt; privilege.
 </span>
-テーブルに行を追加するには、そのテーブルに対して<code class="literal">INSERT</code>権限を持っている必要があります。
-<code class="literal">ON CONFLICT DO UPDATE</code>がある場合は、テーブルの<code class="literal">UPDATE</code>権限も必要です。
+《機械翻訳》権限のテーブルに<code class="literal">INSERT</code>オーダーを挿入する必要があります。
+がある場合、<code class="literal">UPDATE</code>テーブルの権限も必要です。
+<code class="literal">ON CONFLICT DO SELECT</code>がある場合、<code class="literal">SELECT</code>テーブルの権限が必要です。
+<code class="literal">ON CONFLICT DO SELECT FOR UPDATE/SHARE</code>が使用される場合、<code class="literal">SELECT</code>権限に加えて、少なくとも1つのカラムに<code class="literal">UPDATE</code>権限が必要です。
+<code class="literal">ON CONFLICT DO UPDATE</code>
   </p><p>
 <span class="original">
    If a column list is specified, you only need
@@ -331,11 +344,15 @@ aliasを指定すると、テーブルの実際の名前が完全に隠されま
 <span class="original">
         For a simple &lt;command&gt;INSERT&lt;/command&gt;, all old values will be
         &lt;literal&gt;NULL&lt;/literal&gt;.  However, for an &lt;command&gt;INSERT&lt;/command&gt;
-        with an &lt;literal&gt;ON CONFLICT DO UPDATE&lt;/literal&gt; clause, the old
-        values may be non-&lt;literal&gt;NULL&lt;/literal&gt;.
+        with an &lt;literal&gt;ON CONFLICT DO SELECT/UPDATE&lt;/literal&gt; clause, the
+        old values may be non-&lt;literal&gt;NULL&lt;/literal&gt; (when the row proposed
+        for insertion conflicts with an existing row).  If the
+        &lt;literal&gt;SELECT&lt;/literal&gt; path is taken, the new values will be
+        identical to the old values, since no modification takes place.
 </span>
-単純な<code class="command">INSERT</code>の場合、すべての古い値は<code class="literal">NULL</code>になります。
-ただし、<code class="literal">ON CONFLICT DO UPDATE</code>句のある<code class="command">INSERT</code>の場合、古い値は非<code class="literal">NULL</code>になることがあります。
+《機械翻訳》シンプル<code class="command">INSERT</code>の場合、古い値はすべて<code class="literal">NULL</code>になります。
+ただし、<code class="command">INSERT</code>に<code class="literal">ON CONFLICT DO SELECT/UPDATE</code>句がある場合、提案された行が既存の行と競合する場合、古い値は<code class="literal">NULL</code>以外になる場合があります。
+<code class="literal">SELECT</code>パスが選択された場合、変更が行われないため、新しい値は古い値と同じになります。
        </p></dd><dt><span class="term"><em class="replaceable"><code>output_name</code></em></span></dt><dd><p>
 <span class="original">
         A name to use for a returned column.
@@ -357,11 +374,19 @@ aliasを指定すると、テーブルの実際の名前が完全に隠されま
     a row as its alternative action.  &lt;literal&gt;ON CONFLICT DO
     UPDATE&lt;/literal&gt; updates the existing row that conflicts with the
     row proposed for insertion as its alternative action.
+    &lt;literal&gt;ON CONFLICT DO SELECT&lt;/literal&gt; returns the existing row
+    that conflicts with the row proposed for insertion, optionally
+    with row-level locking.
 </span>
-オプションの<code class="literal">ON CONFLICT</code>句では、一意性制約や排他制約の違反について、エラーを発生させる代替となる動作を指定します。
+《マッチ度[75.642595]》《タグ不一致》オプションの<code class="literal">ON CONFLICT</code>句では、一意性制約や排他制約の違反について、エラーを発生させる代替となる動作を指定します。
 挿入しようとされた各行について、挿入の処理が進められるか、あるいは、<em class="parameter"><code>conflict_target</code></em>により指定された<span class="emphasis"><em>競合判定</em></span>の制約またはインデックスに違反した場合の代替の<em class="parameter"><code>conflict_action</code></em>が実行されるか、のいずれかです。
 <code class="literal">ON CONFLICT DO NOTHING</code>は代替の動作として、単に行の挿入をしなくなるだけです。
 <code class="literal">ON CONFLICT DO UPDATE</code>は代替の動作として、挿入されようとしていた行と競合する既存の行を更新します。
+《機械翻訳》オプショナル<code class="literal">ON CONFLICT</code>句は、ユニーク違反または排他制約違反エラーを提起する代替アクションを指定します。
+挿入が提案された個々の行について、挿入が進行するか、または<em class="parameter"><code>conflict_target</code></em>で指定された<span class="emphasis"><em>アービター</em></span>制約またはインデックスに違反した場合、代替<em class="parameter"><code>conflict_action</code></em>が実行されます。
+<code class="literal">ON CONFLICT DO NOTHING</code>代替アクションとして単純に行挿入を回避します。
+<code class="literal">ON CONFLICT DO UPDATE</code>代替アクションとして挿入が提案された行と競合する既存の行を更新します。
+<code class="literal">ON CONFLICT DO SELECT</code>オプションで行-レベルロックを使用して、挿入が提案された行と競合する既存の行を返します。
    </p><p>
 <span class="original">
     &lt;parameter&gt;conflict_target&lt;/parameter&gt; can perform
@@ -400,6 +425,18 @@ aliasを指定すると、テーブルの実際の名前が完全に隠されま
 <code class="literal">ON CONFLICT DO UPDATE</code>は<code class="command">INSERT</code>または<code class="command">UPDATE</code>の原子的な結果を保証します。
 無関係のエラーが発生しなければ、多数の同時実行がある状況においてさえも、それら2つの結果のうちの1つになります。
 これは<em class="firstterm">UPSERT</em>、つまり<span class="quote">「<span class="quote">UPDATE or INSERT</span>」</span>としても知られています。
+   </p><p>
+<span class="original">
+    &lt;literal&gt;ON CONFLICT DO SELECT&lt;/literal&gt; similarly allows an atomic
+    &lt;command&gt;INSERT&lt;/command&gt; or &lt;command&gt;SELECT&lt;/command&gt; outcome. This
+    is also known as &lt;firstterm&gt;idempotent insert&lt;/firstterm&gt; or
+    &lt;firstterm&gt;get or create&lt;/firstterm&gt;.  For &lt;literal&gt;ON CONFLICT DO
+    SELECT&lt;/literal&gt;, a &lt;literal&gt;RETURNING&lt;/literal&gt; clause
+    &lt;emphasis&gt;must&lt;/emphasis&gt; be provided.
+</span>
+《機械翻訳》<code class="literal">ON CONFLICT DO SELECT</code>同様に原子的<code class="command">INSERT</code>または<code class="command">SELECT</code>結果を許可します。
+これは<em class="firstterm">べき等挿入</em>または<em class="firstterm">取得または作成</em>としても知られています。
+<code class="literal">ON CONFLICT DO SELECT</code>には、<code class="literal">RETURNING</code>句<span class="emphasis"><em>must</em></span>が提供されます。
    </p><div class="variablelist"><dl class="variablelist"><dt><span class="term"><em class="replaceable"><code>conflict_target</code></em></span></dt><dd><p>
 <span class="original">
         Specifies which conflicts &lt;literal&gt;ON CONFLICT&lt;/literal&gt; takes
@@ -410,34 +447,46 @@ aliasを指定すると、テーブルの実際の名前が完全に隠されま
         specify a &lt;parameter&gt;conflict_target&lt;/parameter&gt;; when
         omitted, conflicts with all usable constraints (and unique
         indexes) are handled.  For &lt;literal&gt;ON CONFLICT DO
-        UPDATE&lt;/literal&gt;, a &lt;parameter&gt;conflict_target&lt;/parameter&gt;
+        UPDATE&lt;/literal&gt; and &lt;literal&gt;ON CONFLICT DO SELECT&lt;/literal&gt;,
+        a &lt;parameter&gt;conflict_target&lt;/parameter&gt;
         &lt;emphasis&gt;must&lt;/emphasis&gt; be provided.
 </span>
-<code class="literal">ON CONFLICT</code>が<em class="firstterm">競合判定インデックス</em>を選ぶことで代替の動作をするときの競合を指定します。
+《マッチ度[79.901153]》《タグ不一致》<code class="literal">ON CONFLICT</code>が<em class="firstterm">競合判定インデックス</em>を選ぶことで代替の動作をするときの競合を指定します。
 <span class="emphasis"><em>一意インデックスの推定</em></span>を実行するか、あるいは制約を明示的に指定するかのいずれかです。
 <code class="literal">ON CONFLICT DO NOTHING</code>では<em class="parameter"><code>conflict_target</code></em>を指定するのはオプションです。
 省略すると、利用可能なすべての制約（および一意インデックス）との競合が処理されます。
 <code class="literal">ON CONFLICT DO UPDATE</code>では<em class="parameter"><code>conflict_target</code></em>を指定<span class="emphasis"><em>しなければなりません</em></span>。
+《機械翻訳》競合を指定します<code class="literal">ON CONFLICT</code><em class="firstterm">競合解決インデックス</em>を選択して代替アクションを実行します。
+<span class="emphasis"><em>一意インデックスの推測</em></span>を実行するか、制約を明示的に指定します。
+<code class="literal">ON CONFLICT DO NOTHING</code>では、<em class="parameter"><code>conflict_target</code></em>を指定するのはターゲットです。
+省略すると、すべての使用可能な制約（および一意性インデックス）との競合が処理されます。
+<code class="literal">ON CONFLICT DO UPDATE</code>および<code class="literal">ON CONFLICT DO SELECT</code>では、<em class="parameter"><code>conflict_target</code></em><span class="emphasis"><em>must</em></span>が提供されます。
        </p></dd><dt><span class="term"><em class="replaceable"><code>conflict_action</code></em></span></dt><dd><p>
 <span class="original">
-        &lt;parameter&gt;conflict_action&lt;/parameter&gt; specifies an
-        alternative &lt;literal&gt;ON CONFLICT&lt;/literal&gt; action.  It can be
-        either &lt;literal&gt;DO NOTHING&lt;/literal&gt;, or a &lt;literal&gt;DO
-        UPDATE&lt;/literal&gt; clause specifying the exact details of the
-        &lt;literal&gt;UPDATE&lt;/literal&gt; action to be performed in case of a
-        conflict.  The &lt;literal&gt;SET&lt;/literal&gt; and
-        &lt;literal&gt;WHERE&lt;/literal&gt; clauses in &lt;literal&gt;ON CONFLICT DO
-        UPDATE&lt;/literal&gt; have access to the existing row using the
-        table's name (or an alias), and to the row proposed for insertion
-        using the special &lt;varname&gt;excluded&lt;/varname&gt; table.
-        &lt;literal&gt;SELECT&lt;/literal&gt; privilege is required on any column in the
-        target table where corresponding &lt;varname&gt;excluded&lt;/varname&gt;
-        columns are read.
+        &lt;parameter&gt;conflict_action&lt;/parameter&gt; specifies an alternative
+        &lt;literal&gt;ON CONFLICT&lt;/literal&gt; action.  It can be
+        &lt;literal&gt;DO NOTHING&lt;/literal&gt;, a &lt;literal&gt;DO SELECT&lt;/literal&gt;
+        clause that allows conflicting rows to be returned, or a
+        &lt;literal&gt;DO UPDATE&lt;/literal&gt; clause specifying the exact details
+        of the &lt;literal&gt;UPDATE&lt;/literal&gt; action to be performed in case
+        of a conflict.
 </span>
-<em class="parameter"><code>conflict_action</code></em>では<code class="literal">ON CONFLICT</code>の代替の動作を指定します。
-これは<code class="literal">DO NOTHING</code>あるいは<code class="literal">DO UPDATE</code>句のいずれかをとることができ、後者では競合が発生した場合に実行される<code class="literal">UPDATE</code>の動作の正確な詳細を記述します。
-<code class="literal">ON CONFLICT DO UPDATE</code>の<code class="literal">SET</code>句と<code class="literal">WHERE</code>は既存の行にテーブルの名前（または別名）を使ってアクセスでき、また挿入されようとしていた行には、特別な<code class="varname">excluded</code>テーブルを使ってアクセスできます。
-<code class="varname">excluded</code>の列を読み取るときには、対象テーブルの対応する列の<code class="literal">SELECT</code>権限が必要です。
+《機械翻訳》<em class="parameter"><code>conflict_action</code></em>は、代替の<code class="literal">ON CONFLICT</code>アクションを指定します。
+これには、<code class="literal">DO NOTHING</code>、<code class="literal">DO SELECT</code>競合する行を返すことを許可する句、または<code class="literal">UPDATE</code>句のケースで実行されるアクションのコンフリクトの詳細を指定する地域を使用できます。
+<code class="literal">DO UPDATE</code>
+       </p><p>
+<span class="original">
+        The &lt;literal&gt;SET&lt;/literal&gt; clause in &lt;literal&gt;DO UPDATE&lt;/literal&gt;
+        and the &lt;literal&gt;WHERE&lt;/literal&gt; clause in both
+        &lt;literal&gt;DO SELECT&lt;/literal&gt; and &lt;literal&gt;DO UPDATE&lt;/literal&gt; have
+        access to the existing row using the table's name (or an alias),
+        and to the row proposed for insertion using the special
+        &lt;varname&gt;excluded&lt;/varname&gt; table.  &lt;literal&gt;SELECT&lt;/literal&gt;
+        privilege is required on any column in the target table where
+        corresponding &lt;varname&gt;excluded&lt;/varname&gt; columns are read.
+</span>
+《機械翻訳》<code class="literal">DO UPDATE</code>の<code class="literal">SET</code>句および<code class="literal">DO SELECT</code>および<code class="literal">DO UPDATE</code>の両方の<code class="literal">WHERE</code>句は、テーブルの名前（または別名）を使用する既存の行、および特別<code class="varname">除外</code>テーブルを使用して挿入が提案された行にアクセスを持ちます。
+<code class="literal">SELECT</code>権限は、対応する<code class="varname">excluded</code>列が読み取られるターゲットテーブルのカラムで必要です。
        </p><p>
 <span class="original">
         Note that the effects of all per-row &lt;literal&gt;BEFORE
@@ -523,29 +572,45 @@ aliasを指定すると、テーブルの実際の名前が完全に隠されま
         a constraint or index.
 </span>
 競合判定の<span class="emphasis"><em>制約</em></span>を制約やインデックスの推定によるのではなく、明示的に名前で指定します。
+       </p></dd><dt><span class="term"><code class="literal">FOR UPDATE</code><br /></span><span class="term"><code class="literal">FOR NO KEY UPDATE</code><br /></span><span class="term"><code class="literal">FOR SHARE</code><br /></span><span class="term"><code class="literal">FOR KEY SHARE</code></span></dt><dd><p>
+<span class="original">
+        When specified in an &lt;literal&gt;ON CONFLICT DO SELECT&lt;/literal&gt; clause,
+        conflicting table rows are locked against concurrent updates.
+        See &lt;xref linkend="sql-for-update-share"/&gt; in the
+        &lt;xref linkend="sql-select"/&gt; documentation.
+</span>
+《機械翻訳》<code class="literal">ON CONFLICT DO SELECT</code>句に指定した場合、競合するテーブル行が同時更新に対してロックされます。
+<a class="xref" href="sql-select.html" title="SELECT"><span class="refentrytitle">SELECT</span></a>文書の<a class="xref" href="sql-select.html#SQL-FOR-UPDATE-SHARE" title="ロック処理句">ロック処理句</a>を参照してください。
        </p></dd><dt><span class="term"><em class="replaceable"><code>condition</code></em></span></dt><dd><p>
 <span class="original">
         An expression that returns a value of type
         &lt;type&gt;boolean&lt;/type&gt;.  Only rows for which this expression
-        returns &lt;literal&gt;true&lt;/literal&gt; will be updated, although all
-        rows will be locked when the &lt;literal&gt;ON CONFLICT DO UPDATE&lt;/literal&gt;
-        action is taken.  Note that
-        &lt;replaceable&gt;condition&lt;/replaceable&gt; is evaluated last, after
-        a conflict has been identified as a candidate to update.
+        returns &lt;literal&gt;true&lt;/literal&gt; will be updated or selected for
+        return, although all conflicting rows will be locked when
+        &lt;literal&gt;ON CONFLICT DO UPDATE&lt;/literal&gt; or
+        &lt;literal&gt;ON CONFLICT DO SELECT FOR UPDATE/SHARE&lt;/literal&gt; is
+        specified.  Note that &lt;replaceable&gt;condition&lt;/replaceable&gt; is
+        evaluated last, after a conflict has been identified as a candidate
+        to update or select.
 </span>
-<code class="type">boolean</code>型の値を返す式です。
+《マッチ度[67.924528]》《タグ不一致》<code class="type">boolean</code>型の値を返す式です。
 この式が<code class="literal">true</code>を返す行のみが更新されます。
 ただし、<code class="literal">ON CONFLICT DO UPDATE</code>の動作が行われるときは、すべての行がロックされます。
 <em class="replaceable"><code>condition</code></em>は最後に評価される、競合が更新対象候補として特定された後であることに注意して下さい。
+《機械翻訳》式<code class="type">タイプ</code>の値を返すブール。
+この式が返す<code class="literal">true</code>行のみが結果用に更新または選択されます。
+ただし、<code class="literal">ON CONFLICT DO UPDATE</code>または<code class="literal">ON CONFLICT DO SELECT FOR UPDATE/SHARE</code>を指定すると、競合するすべての行がロックされます.ノート<em class="replaceable"><code>condition</code></em>更新またはセレクトへの候補として特定された後、最後に評価されるコンフリクト。
        </p></dd></dl></div><p>
 <span class="original">
     Note that exclusion constraints are not supported as arbiters with
-    &lt;literal&gt;ON CONFLICT DO UPDATE&lt;/literal&gt;. In all cases, only
+    &lt;literal&gt;ON CONFLICT DO SELECT/UPDATE&lt;/literal&gt;. In all cases, only
     &lt;literal&gt;NOT DEFERRABLE&lt;/literal&gt; constraints and unique indexes
     are supported as arbiters.
 </span>
-排他制約は<code class="literal">ON CONFLICT DO UPDATE</code>の競合判定としてはサポートされないことに注意して下さい。
+《マッチ度[89.823009]》排他制約は<code class="literal">ON CONFLICT DO UPDATE</code>の競合判定としてはサポートされないことに注意して下さい。
 すべての場合について、<code class="literal">NOT DEFERRABLE</code>である制約と一意インデックスのみが競合判定としてサポートされます。
+《機械翻訳》<code class="literal">ON CONFLICT DO SELECT/UPDATE</code>.のアービターとして排他制約がサポートされていないノート。
+すべてのケースで、<code class="literal">NOT DEFERRABLE</code>制約と一意性インデックスのみがアービターとしてサポートされています。
    </p><p>
 <span class="original">
     &lt;command&gt;INSERT&lt;/command&gt; with an &lt;literal&gt;ON CONFLICT DO UPDATE&lt;/literal&gt;
@@ -583,14 +648,6 @@ aliasを指定すると、テーブルの実際の名前が完全に隠されま
 <code class="literal">ON CONFLICT ON CONSTRAINT</code> <em class="replaceable"><code> constraint_name</code></em>を使って制約を直接指定するより、一意インデックスの推定を使う方が望ましいことが多いです。
 背景にあるインデックスが、他のほぼ同等のインデックスと重なり合う形で置換されるとき、推定は正しく動作し続けます。
 例えば、置換されるインデックスを削除する前に<code class="literal">CREATE UNIQUE INDEX ...  CONCURRENTLY</code>を使う場合です。
-    </p></div><div class="warning"><h3 class="title">警告</h3><p>
-<span class="original">
-      While &lt;command&gt;CREATE INDEX CONCURRENTLY&lt;/command&gt; or &lt;command&gt;REINDEX
-      CONCURRENTLY&lt;/command&gt; is running on a unique index, &lt;command&gt;INSERT
-      ... ON CONFLICT&lt;/command&gt; statements on the same table may unexpectedly
-      fail with a unique violation.
-</span>
-<code class="command">CREATE INDEX CONCURRENTLY</code>または<code class="command">REINDEX CONCURRENTLY</code>が一意インデックスに対して実行されている場合、同じテーブルに対する<code class="command">INSERT ... ON CONFLICT</code>文は一意性違反で予期せず失敗することがあります。
     </p></div></div></div><div class="refsect1" id="id-1.9.3.152.7"><h2>出力</h2><span class="original">
   &lt;title&gt;Outputs&lt;/title&gt;
 </span><p>
@@ -604,23 +661,23 @@ INSERT <em class="replaceable"><code>oid</code></em> <em class="replaceable"><co
 </pre><p>
 <span class="original">
    The &lt;replaceable class="parameter"&gt;count&lt;/replaceable&gt; is the number of
-   rows inserted or updated.  &lt;replaceable&gt;oid&lt;/replaceable&gt; is always 0 (it
+   rows inserted, updated, or selected for return.  &lt;replaceable&gt;oid&lt;/replaceable&gt; is always 0 (it
    used to be the &lt;acronym&gt;OID&lt;/acronym&gt; assigned to the inserted row if
    &lt;replaceable&gt;count&lt;/replaceable&gt; was exactly one and the target table was
    declared &lt;literal&gt;WITH OIDS&lt;/literal&gt; and 0 otherwise, but creating a table
    &lt;literal&gt;WITH OIDS&lt;/literal&gt; is not supported anymore).
 </span>
-<em class="replaceable"><code>count</code></em>は挿入または更新された行数です。
+《マッチ度[90.045249]》<em class="replaceable"><code>count</code></em>は挿入または更新された行数です。
 <em class="replaceable"><code>oid</code></em>は常に0です(<em class="replaceable"><code>count</code></em>が正確に1であり、対象のテーブルが<code class="literal">WITH OIDS</code>と宣言されていた場合、挿入された行に<acronym class="acronym">OID</acronym>が、そうでなければ0が割り当てられていましたが、<code class="literal">WITH OIDS</code>でテーブルを作成することは今はもうサポートされていません)。
   </p><p>
 <span class="original">
    If the &lt;command&gt;INSERT&lt;/command&gt; command contains a &lt;literal&gt;RETURNING&lt;/literal&gt;
    clause, the result will be similar to that of a &lt;command&gt;SELECT&lt;/command&gt;
    statement containing the columns and values defined in the
-   &lt;literal&gt;RETURNING&lt;/literal&gt; list, computed over the row(s) inserted or
-   updated by the command.
+   &lt;literal&gt;RETURNING&lt;/literal&gt; list, computed over the row(s) affected by the command.
 </span>
-<code class="command">INSERT</code>コマンドが<code class="literal">RETURNING</code>句を持つ場合、その結果は、<code class="literal">RETURNING</code>リストで定義した列と値を持ち、そのコマンドで挿入または更新された行全体に対して計算を行う<code class="command">SELECT</code>文の結果と似たものになるでしょう。
+《マッチ度[89.932886]》<code class="command">INSERT</code>コマンドが<code class="literal">RETURNING</code>句を持つ場合、その結果は、<code class="literal">RETURNING</code>リストで定義した列と値を持ち、そのコマンドで挿入または更新された行全体に対して計算を行う<code class="command">SELECT</code>文の結果と似たものになるでしょう。
+《機械翻訳》<code class="command">INSERT</code>コマンド包含a <code class="literal">RETURNING</code>句の場合、結果は<code class="command">SELECT</code><code class="literal">RETURNING</code>ステートメントで定義された列と値を含むリストで、行の影響を受けるコマンドに対して計算されます。
   </p></div><div class="refsect1" id="id-1.9.3.152.8"><h2>注釈</h2><span class="original">
   &lt;title&gt;Notes&lt;/title&gt;
 </span><p>
@@ -645,9 +702,10 @@ INSERT <em class="replaceable"><code>oid</code></em> <em class="replaceable"><co
   &lt;title&gt;Examples&lt;/title&gt;
 </span><p>
 <span class="original">
-   Insert a single row into table &lt;literal&gt;films&lt;/literal&gt;:
+   Insert a single row into table &lt;structname&gt;films&lt;/structname&gt;:
 </span>
-<code class="literal">films</code>テーブルに1行を挿入します。
+《マッチ度[66.129032]》《タグ不一致》<code class="literal">films</code>テーブルに1行を挿入します。
+《機械翻訳》<code class="structname">films</code>テーブルに1行を挿入します。
 
 </p><pre class="programlisting">
 INSERT INTO films VALUES
@@ -655,11 +713,12 @@ INSERT INTO films VALUES
 </pre><p>
   </p><p>
 <span class="original">
-   In this example, the &lt;literal&gt;len&lt;/literal&gt; column is
+   In this example, the &lt;structfield&gt;len&lt;/structfield&gt; column is
    omitted and therefore it will have the default value:
 </span>
-次の例では、<code class="literal">len</code>列を省略しています。
+《マッチ度[79.130435]》《タグ不一致》次の例では、<code class="literal">len</code>列を省略しています。
 したがって、ここにはデフォルト値が入ります。
+《機械翻訳》この例では、<code class="structfield">len</code>カラムが省略されているため、デフォルト値:が設定されます。
 
 </p><pre class="programlisting">
 INSERT INTO films (code, title, did, date_prod, kind)
@@ -701,10 +760,12 @@ INSERT INTO films (code, title, did, date_prod, kind) VALUES
   </p><p>
 <span class="original">
    This example inserts some rows into table
-   &lt;literal&gt;films&lt;/literal&gt; from a table &lt;literal&gt;tmp_films&lt;/literal&gt;
-   with the same column layout as &lt;literal&gt;films&lt;/literal&gt;:
+   &lt;structname&gt;films&lt;/structname&gt; from a table &lt;structname&gt;tmp_films&lt;/structname&gt;
+   with the same column layout as &lt;structname&gt;films&lt;/structname&gt;:
 </span>
-次の例では、<code class="literal">films</code>テーブルと同じ列レイアウトを持つ<code class="literal">tmp_films</code>テーブルから<code class="literal">films</code>テーブルへいくつか行を挿入します。
+《マッチ度[66.666667]》《タグ不一致》次の例では、<code class="literal">films</code>テーブルと同じ列レイアウトを持つ<code class="literal">tmp_films</code>テーブルから<code class="literal">films</code>テーブルへいくつか行を挿入します。
+《機械翻訳》この例は、いくつかの行をテーブルに挿入します<code class="structname">films</code>テーブルから<code class="structname">films</code>:と同じカラムレイアウトを持つ。
+<code class="structname">tmp_films</code>
 
 </p><pre class="programlisting">
 INSERT INTO films SELECT * FROM tmp_films WHERE date_prod &lt; '2004-05-07';
@@ -731,10 +792,11 @@ INSERT INTO tictactoe (game, board)
 </pre><p>
   </p><p>
 <span class="original">
-   Insert a single row into table &lt;literal&gt;distributors&lt;/literal&gt;, returning
+   Insert a single row into table &lt;structname&gt;distributors&lt;/structname&gt;, returning
    the sequence number generated by the &lt;literal&gt;DEFAULT&lt;/literal&gt; clause:
 </span>
-<code class="literal">distributors</code>テーブルに一行を挿入し、その<code class="literal">DEFAULT</code>句により生成されたシーケンス番号を返します。
+《マッチ度[84.105960]》《タグ不一致》<code class="literal">distributors</code>テーブルに一行を挿入し、その<code class="literal">DEFAULT</code>句により生成されたシーケンス番号を返します。
+《機械翻訳》<code class="structname">distributors</code>テーブルに1行を挿入し、<code class="literal">DEFAULT</code>句によって生成されたシーケンス番号を返します。
 
 </p><pre class="programlisting">
 INSERT INTO distributors (did, dname) VALUES (DEFAULT, 'XYZ Widgets')
@@ -759,13 +821,17 @@ INSERT INTO employees_log SELECT *, current_timestamp FROM upd;
 <span class="original">
    Insert or update new distributors as appropriate.  Assumes a unique
    index has been defined that constrains values appearing in the
-   &lt;literal&gt;did&lt;/literal&gt; column.  Note that the special
-   &lt;varname&gt;excluded&lt;/varname&gt; table is used to reference values originally
+   &lt;structfield&gt;did&lt;/structfield&gt; column.  Note that the special
+   &lt;structname&gt;excluded&lt;/structname&gt; table is used to reference values originally
    proposed for insertion:
 </span>
-新しい販売店(distributors)を適切に挿入または更新します。
+《マッチ度[84.982935]》《タグ不一致》新しい販売店(distributors)を適切に挿入または更新します。
 <code class="literal">did</code>列に現れる値を制限する一意インデックスが定義されているものとします。
 元々挿入されようとしていた値を参照するために、特別な<code class="varname">excluded</code>テーブルが使用されていることに注意して下さい。
+《機械翻訳》必要に応じて、新しい配布者を挿入または更新します。
+<code class="structfield">did</code>一意インデックス.ノートに表示される値を制約するカラムが定義されていると仮定します。
+この特別なテーブルは、最初に挿入するように提案されたリファレンス値に使用されます:。
+<code class="structname">excluded</code>
 </p><pre class="programlisting">
 INSERT INTO distributors (did, dname)
     VALUES (5, 'Gizmo Transglobal'), (6, 'Associated Computing, Inc')
@@ -775,12 +841,14 @@ INSERT INTO distributors (did, dname)
 <span class="original">
    Insert or update new distributors as above, returning information
    about any existing values that were updated, together with the new data
-   inserted.  Note that the returned values for &lt;literal&gt;old_did&lt;/literal&gt;
-   and &lt;literal&gt;old_dname&lt;/literal&gt; will be &lt;literal&gt;NULL&lt;/literal&gt; for
+   inserted.  Note that the returned values for &lt;structfield&gt;old_did&lt;/structfield&gt;
+   and &lt;structfield&gt;old_dname&lt;/structfield&gt; will be &lt;literal&gt;NULL&lt;/literal&gt; for
    non-conflicting rows:
 </span>
-新しい販売店を上記のように挿入または更新すると、更新された既存の値に関する情報が、挿入された新しいデータとともに返されます。
+《マッチ度[83.492063]》《タグ不一致》新しい販売店を上記のように挿入または更新すると、更新された既存の値に関する情報が、挿入された新しいデータとともに返されます。
 <code class="literal">old_did</code>および<code class="literal">old_dname</code>の戻り値が、競合しない行の場合には<code class="literal">NULL</code>になることに注意してください。
+《機械翻訳》上記のように新しいdistributorを挿入または更新し、更新された既存の値に関する情報を、挿入された新しいデータとともに返します。
+ノートは、<code class="structfield">old_did</code>と<code class="structfield">old_dname</code>の戻り値が<code class="literal">NULL</code>競合しない行の場合:。
 </p><pre class="programlisting">
 INSERT INTO distributors (did, dname)
     VALUES (5, 'Gizmo Transglobal'), (6, 'Associated Computing, Inc')
@@ -794,10 +862,12 @@ INSERT INTO distributors (did, dname)
    when an existing, excluded row (a row with a matching constrained
    column or columns after before row insert triggers fire) exists.
    Example assumes a unique index has been defined that constrains
-   values appearing in the &lt;literal&gt;did&lt;/literal&gt; column:
+   values appearing in the &lt;structfield&gt;did&lt;/structfield&gt; column:
 </span>
-販売店を挿入するか、あるいは挿入しようとした行について既存の除外行（before insertの行トリガを実行した後で制約列にマッチした行）がある場合は何もしません。
+《マッチ度[89.846154]》《タグ不一致》販売店を挿入するか、あるいは挿入しようとした行について既存の除外行（before insertの行トリガを実行した後で制約列にマッチした行）がある場合は何もしません。
 例では<code class="literal">did</code>列に現れる値を制限する一意インデックスがあるものとしています。
+《機械翻訳》既存の除外された行（行が制約されたマッチングを持つカラム、または前行挿入トリガが起動した後の列）が存在する場合、ディストリビュータを挿入するか、挿入する行に対して何もしません。
+例は、<code class="structfield">did</code>カラムに現れる値を制約する一意インデックスがあるものとしています。
 </p><pre class="programlisting">
 INSERT INTO distributors (did, dname) VALUES (7, 'Redline GmbH')
     ON CONFLICT (did) DO NOTHING;
@@ -806,13 +876,17 @@ INSERT INTO distributors (did, dname) VALUES (7, 'Redline GmbH')
 <span class="original">
    Insert or update new distributors as appropriate.  Example assumes
    a unique index has been defined that constrains values appearing in
-   the &lt;literal&gt;did&lt;/literal&gt; column.  &lt;literal&gt;WHERE&lt;/literal&gt; clause is
+   the &lt;structfield&gt;did&lt;/structfield&gt; column.  &lt;literal&gt;WHERE&lt;/literal&gt; clause is
    used to limit the rows actually updated (any existing row not
    updated will still be locked, though):
 </span>
-新しい販売店を適切に挿入または更新します。
+《マッチ度[88.782051]》《タグ不一致》新しい販売店を適切に挿入または更新します。
 例では<code class="literal">did</code>列に現れる値を制限する一意インデックスがあるものとしています。
 実際に更新される行を制限するために<code class="literal">WHERE</code>句が使われています（ただし、更新されない既存の行もすべてロックされます）。
+《機械翻訳》必要に応じて、新しい配布元を挿入または更新します。
+例では、一意インデックス<code class="structfield">実際に更新されたカラム</code>に表示される値を制約する句が定義されていると見なされます。
+<code class="literal">WHERE</code>行は、実際に更新される行を制限するために使用されます。
+ただし、更新されていない既存のディストリビュータはロックされます。
 </p><pre class="programlisting">
 <span class="original">
 &amp;#45;- Don't update existing distributors based in a certain ZIP code
@@ -834,15 +908,57 @@ INSERT INTO distributors (did, dname) VALUES (9, 'Antwerp Design')
 </pre><p>
   </p><p>
 <span class="original">
+   Insert new distributor if possible, otherwise return the existing
+   distributor row.  Example assumes a unique index has been defined
+   that constrains values appearing in the &lt;literal&gt;did&lt;/literal&gt; column.
+   This is useful for get-or-create patterns:
+</span>
+《機械翻訳》可能な場合は新しいディストリビュータを挿入し、それ以外の場合は既存のディストリビュータの結果を挿入します。
+例では、<code class="literal">did</code>一意インデックスに表示される値を制約するカラムが定義されていると想定します。
+これは、get-or-createパターンに便利です。
+行
+</p><pre class="programlisting">
+INSERT INTO distributors (did, dname) VALUES (11, 'Global Electronics')
+    ON CONFLICT (did) DO SELECT
+    RETURNING *;
+</pre><p>
+  </p><p>
+<span class="original">
+   Insert a new distributor if the ID doesn't match, otherwise return
+   the existing row, if its name doesn't match:
+</span>
+《機械翻訳》IDがマッチでない場合は、新しいディストリビュータを挿入します。
+それ以外の場合は、既存の行の名前が結果でない場合は、そのマッチを挿入します。
+</p><pre class="programlisting">
+INSERT INTO distributors AS d (did, dname) VALUES (12, 'Micro Devices Inc')
+    ON CONFLICT (did) DO SELECT WHERE d.dname != EXCLUDED.dname
+    RETURNING *;
+</pre><p>
+  </p><p>
+<span class="original">
+   Insert a new distributor or return and lock the existing row for update.
+   This is useful when you need to ensure exclusive access to the row:
+</span>
+《機械翻訳》新規の販売代理店または結果を挿入し、既存のロックを更新に行します。
+これは、行への専用のアクセスを保証する必要がある場合に便利です。
+</p><pre class="programlisting">
+INSERT INTO distributors (did, dname) VALUES (13, 'Advanced Systems')
+    ON CONFLICT (did) DO SELECT FOR UPDATE
+    RETURNING *;
+</pre><p>
+  </p><p>
+<span class="original">
    Insert new distributor if possible;  otherwise
    &lt;literal&gt;DO NOTHING&lt;/literal&gt;.  Example assumes a unique index has been
    defined that constrains values appearing in the
-   &lt;literal&gt;did&lt;/literal&gt; column on a subset of rows where the
-   &lt;literal&gt;is_active&lt;/literal&gt; Boolean column evaluates to
+   &lt;structfield&gt;did&lt;/structfield&gt; column on a subset of rows where the
+   &lt;structfield&gt;is_active&lt;/structfield&gt; Boolean column evaluates to
    &lt;literal&gt;true&lt;/literal&gt;:
 </span>
-可能であれば新しい販売店を挿入しますが、できないときは<code class="literal">DO NOTHING</code>とします。
+《マッチ度[83.229814]》《タグ不一致》可能であれば新しい販売店を挿入しますが、できないときは<code class="literal">DO NOTHING</code>とします。
 この例では、<code class="literal">is_active</code>という論理値の列が<code class="literal">true</code>である行という条件で、<code class="literal">did</code>列に一意インデックスが定義されているものとしています。
+《機械翻訳》可能な場合は新しいディストリビュータを挿入し、そうでない場合は<code class="literal">DO NOTHING</code>とします。
+例は、<code class="structfield">is_active</code>カラムが<code class="literal">true</code>と評価される行のサブセットで、<code class="structfield">did</code>に現れる値を制約する一意インデックスが定義されていると想定します。
 </p><pre class="programlisting">
 <span class="original">
 &amp;#45;- This statement could infer a partial unique index on "did"
@@ -889,4 +1005,4 @@ PostgreSQLではこの句はどのような場合でも指定でき、それが�
    &lt;xref linkend="sql-select"/&gt;.
 </span>
 <em class="replaceable"><code>query</code></em>句の制限については、<a class="xref" href="sql-select.html" title="SELECT"><span class="refentrytitle">SELECT</span></a>にて記述されています。
-  </p></div></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="sql-importforeignschema.html" title="IMPORT FOREIGN SCHEMA">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="sql-commands.html" title="SQLコマンド">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="sql-listen.html" title="LISTEN">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">IMPORT FOREIGN SCHEMA </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 18.7文書">ホーム</a></td><td width="40%" align="right" valign="top"> LISTEN</td></tr></table></div></body></html>
+  </p></div></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="sql-importforeignschema.html" title="IMPORT FOREIGN SCHEMA">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="sql-commands.html" title="SQLコマンド">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="sql-listen.html" title="LISTEN">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">IMPORT FOREIGN SCHEMA </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 19.0文書">ホーム</a></td><td width="40%" align="right" valign="top"> LISTEN</td></tr></table></div></body></html>

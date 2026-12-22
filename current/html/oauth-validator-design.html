@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>50.1. 検証器モジュールを安全に設計する</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="oauth-validators.html" title="第50章 OAuth検証器モジュール" /><link rel="next" href="oauth-validator-init.html" title="50.2. 初期化関数" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 18.7文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="oauth-validators.html" title="第50章 OAuth検証器モジュール">第50章 OAuth検証器モジュール</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 18.7 : oauth-validator-design.html">誤訳等の報告
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>50.1. 検証器モジュールを安全に設計する</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="oauth-validators.html" title="第50章 OAuth検証器モジュール" /><link rel="next" href="oauth-validator-init.html" title="50.2. 初期化関数" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 19.0文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="oauth-validators.html" title="第50章 OAuth検証器モジュール">第50章 OAuth検証器モジュール</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 19.0 : oauth-validator-design.html">誤訳等の報告
                     </a></div></td></tr><tr><td width="10%" align="left"><a accesskey="p" href="oauth-validators.html" title="第50章 OAuth検証器モジュール">前へ</a> </td><td width="10%" align="left"><a accesskey="u" href="oauth-validators.html" title="第50章 OAuth検証器モジュール">上へ</a></td><td width="60%" align="center">50.1. 検証器モジュールを安全に設計する</td><td width="20%" align="right"> <a accesskey="n" href="oauth-validator-init.html" title="50.2. 初期化関数">次へ</a></td></tr></table><hr /></div><div class="sect1" id="OAUTH-VALIDATOR-DESIGN"><div class="titlepage"><div><div><h2 class="title" style="clear: both">50.1. 検証器モジュールを安全に設計する <a href="#OAUTH-VALIDATOR-DESIGN" class="id_link">#</a></h2></div></div></div><span class="original">
   &lt;title&gt;Safely Designing a Validator Module&lt;/title&gt;
 </span><div class="warning"><h3 class="title">警告</h3><p>
@@ -129,7 +129,7 @@
        is enabled.
 </span>
 最後に、検証器は、プロバイダにこの情報を要求するか、トークン自身からこの情報を抽出することによって、識別子をサーバに返します（サーバはHBA設定を使用して最終的な認可を決定します）。
-<a class="xref" href="runtime-config-logging.html#GUC-LOG-CONNECTIONS">log_connections</a>が有効になっている場合、この識別子は<a class="link" href="functions-info.html#FUNCTIONS-INFO-SESSION-TABLE" title="表9.71 セッション情報関数"><code class="function">system_user</code></a>を介してセッション内で使用可能になり、サーバログに記録されます。
+<a class="xref" href="runtime-config-logging.html#GUC-LOG-CONNECTIONS">log_connections</a>が有効になっている場合、この識別子は<a class="link" href="functions-info.html#FUNCTIONS-INFO-SESSION-TABLE" title="表9.72 セッション情報関数"><code class="function">system_user</code></a>を介してセッション内で使用可能になり、サーバログに記録されます。
       </p><p>
 <span class="original">
        Different providers may record a variety of different authentication
@@ -180,17 +180,33 @@
 （例えば、プロバイダとオンライントークンバリデーションを行うために）ネットワークを介してトークンを送信する実装は、ピアを認証し、強力なトランスポートセキュリティが使用されていることを確認する必要があります。
       </p></dd><dt><span class="term">ログ書き込み</span></dt><dd><p>
 <span class="original">
-       Modules may use the same &lt;link linkend="error-message-reporting"&gt;logging
+       To simply log the reason for a validation failure, modules may set the
+       freeform &lt;structfield&gt;error_detail&lt;/structfield&gt; field during the
+       &lt;link linkend="oauth-validator-callback-validate"&gt;validate callback&lt;/link&gt;.
+       (&lt;xref linkend="error-style-guide"/&gt; has guidelines for writing good
+       &lt;literal&gt;DETAIL&lt;/literal&gt; messages.) &lt;structfield&gt;error_detail&lt;/structfield&gt;
+       is printed only to the server log, as part of the final authentication
+       failure message, and it is not shared with the client.
+</span>
+《機械翻訳》ログ失敗の理由を単純にバリデーションするために、モジュールは<a class="link" href="oauth-validator-callbacks.html#OAUTH-VALIDATOR-CALLBACK-VALIDATE" title="50.3.2. 検証コールバック">validateコールバック</a>の間にフリーフォーム<code class="structfield">error_detail</code>フィールドを設定することができます。
+（<a class="xref" href="error-style-guide.html" title="55.3. エラーメッセージのスタイルガイド">55.3</a>は良いメッセージ<code class="literal">DETAIL</code>を書くためのガイドラインを持っています。）
+<code class="structfield">error_detail</code>サーバログに対してのみ、最終的な認証失敗メッセージのパートとして出力され、クライアントと共有されることはありません。
+      </p><p>
+<span class="original">
+       Modules may also use the same &lt;link linkend="error-message-reporting"&gt;logging
        facilities&lt;/link&gt; as standard extensions; however, the rules for emitting
        log entries to the client are subtly different during the authentication
        phase of the connection. Generally speaking, modules should log
-       verification problems at the &lt;symbol&gt;COMMERROR&lt;/symbol&gt; level and return
+       problems at the &lt;symbol&gt;COMMERROR&lt;/symbol&gt; level and return
        normally, instead of using &lt;symbol&gt;ERROR&lt;/symbol&gt;/&lt;symbol&gt;FATAL&lt;/symbol&gt;
        to unwind the stack, to avoid leaking information to unauthenticated
        clients.
 </span>
-モジュールは、標準の拡張機能と同様に、同じ<a class="link" href="error-message-reporting.html" title="55.2. サーバ内部からのエラーの報告">ロギングファシリティ</a>を使用できます。ただし、コネクションの認証フェーズ中にクライアントへログエントリを出力する際のルールは、微妙に異なります。
+《マッチ度[85.170341]》モジュールは、標準の拡張機能と同様に、同じ<a class="link" href="error-message-reporting.html" title="55.2. サーバ内部からのエラーの報告">ロギングファシリティ</a>を使用できます。ただし、コネクションの認証フェーズ中にクライアントへログエントリを出力する際のルールは、微妙に異なります。
 一般的に、認証されていないクライアントへの情報の漏洩を回避するために、<code class="symbol">ERROR</code>/<code class="symbol">FATAL</code>を使用してスタックを巻き戻すのではなく、検証上の問題を<code class="symbol">COMMERROR</code>レベルでログに記録し、正常に終了する方が適切です。
+《機械翻訳》モジュールも同じ<a class="link" href="error-message-reporting.html" title="55.2. サーバ内部からのエラーの報告">ロギングファシリティ</a>を標準的な拡張として使用する場合があります。
+ただし、ログエントリをクライアントに送信するための規則は、コネクションの認証フェーズでは微妙に異なります。
+一般的に、モジュールは<code class="symbol">COMMERROR</code>レベルと結果で通常ログの問題が発生した場合、代わりは<code class="symbol">ERROR</code>/<code class="symbol">FATAL</code>を使用してスタックを巻き戻し、認証されていないクライアントへの情報の漏洩を回避します。
       </p></dd><dt><span class="term">Interruptibility</span></dt><dd><p>
 <span class="original">
        Modules must remain interruptible by signals so that the server can
@@ -229,6 +245,13 @@ OAuthシステムのテストの幅は、この文書のスコープをはるか
 DBAがpg_identマップを作成するためにこの情報を使用する必要があるかもしれないので、実装はサーバに報告される各ユーザの認証されたIDの内容と形式を文書化する必要があります。
 （たとえば、それはメールアドレスか？組織ID番号か？UUIDか？）
 また、モジュールを<code class="symbol">delegate_ident_mapping=1</code>モードで使用するのが安全かどうか、そしてそうするための追加の設定は何かも文書化するのが良いでしょう。
+      </p><p>
+<span class="original">
+       If an implementation provides &lt;link linkend="oauth-validator-hba"&gt;custom
+       HBA options&lt;/link&gt;, the names and syntax of those options should be
+       documented as well.
+</span>
+《機械翻訳》実装<a class="link" href="oauth-validator-hba.html" title="50.4. Custom HBA Options">カスタムHBAオプション</a>がある場合は、当該オプションの名称、構文も記載すること。
       </p></dd></dl></div></div><div class="sect2" id="OAUTH-VALIDATOR-DESIGN-USERMAP-DELEGATION"><div class="titlepage"><div><div><h3 class="title">50.1.3. ユーザの認可（ユーザマップ移譲） <a href="#OAUTH-VALIDATOR-DESIGN-USERMAP-DELEGATION" class="id_link">#</a></h3></div></div></div><span class="original">
    &lt;title&gt;Authorizing Users (Usermap Delegation)&lt;/title&gt;
 </span><p>
@@ -292,4 +315,4 @@ DBAがpg_identマップを作成するためにこの情報を使用する必要
 </span>
 つまり、OAuthクライアントと<span class="productname">PostgreSQL</span>サーバが同じエンティティによって制御されているという意味での「信頼できる」です。
 特に、libpqによってサポートされているデバイス認証クライアントフローは、パブリック/信頼できないクライアントによって使用されるように設計されているため、通常はこの基準を満たしません。
-        </p></div></div></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="oauth-validators.html" title="第50章 OAuth検証器モジュール">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="oauth-validators.html" title="第50章 OAuth検証器モジュール">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="oauth-validator-init.html" title="50.2. 初期化関数">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">第50章 OAuth検証器モジュール </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 18.7文書">ホーム</a></td><td width="40%" align="right" valign="top"> 50.2. 初期化関数</td></tr></table></div></body></html>
+        </p></div></div></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="oauth-validators.html" title="第50章 OAuth検証器モジュール">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="oauth-validators.html" title="第50章 OAuth検証器モジュール">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="oauth-validator-init.html" title="50.2. 初期化関数">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">第50章 OAuth検証器モジュール </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 19.0文書">ホーム</a></td><td width="40%" align="right" valign="top"> 50.2. 初期化関数</td></tr></table></div></body></html>

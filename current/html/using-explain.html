@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>14.1. EXPLAINの利用</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="performance-tips.html" title="第14章 性能に関するヒント" /><link rel="next" href="planner-stats.html" title="14.2. プランナで使用される統計情報" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 18.7文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="performance-tips.html" title="第14章 性能に関するヒント">第14章 性能に関するヒント</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 18.7 : using-explain.html">誤訳等の報告
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>14.1. EXPLAINの利用</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="performance-tips.html" title="第14章 性能に関するヒント" /><link rel="next" href="planner-stats.html" title="14.2. プランナで使用される統計情報" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 19.0文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="performance-tips.html" title="第14章 性能に関するヒント">第14章 性能に関するヒント</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 19.0 : using-explain.html">誤訳等の報告
                     </a></div></td></tr><tr><td width="10%" align="left"><a accesskey="p" href="performance-tips.html" title="第14章 性能に関するヒント">前へ</a> </td><td width="10%" align="left"><a accesskey="u" href="performance-tips.html" title="第14章 性能に関するヒント">上へ</a></td><td width="60%" align="center">14.1. <code class="command">EXPLAIN</code>の利用</td><td width="20%" align="right"> <a accesskey="n" href="planner-stats.html" title="14.2. プランナで使用される統計情報">次へ</a></td></tr></table><hr /></div><div class="sect1" id="USING-EXPLAIN"><div class="titlepage"><div><div><h2 class="title" style="clear: both">14.1. <code class="command">EXPLAIN</code>の利用 <a href="#USING-EXPLAIN" class="id_link">#</a></h2></div></div></div><span class="original">
   &lt;title&gt;Using &lt;command&gt;EXPLAIN&lt;/command&gt;&lt;/title&gt;
 </span><a id="id-1.5.13.5.2" class="indexterm"></a><a id="id-1.5.13.5.3" class="indexterm"></a><a id="id-1.5.13.5.4" class="indexterm"></a><p>
@@ -906,15 +906,84 @@ WHERE t1.unique1 &lt; 10 AND t1.unique2 = t2.unique2;
     values shown are averages per-execution.  This is done to make the numbers
     comparable with the way that the cost estimates are shown.  Multiply by
     the &lt;literal&gt;loops&lt;/literal&gt; value to get the total time actually spent in
-    the node.  In the above example, we spent a total of 0.030 milliseconds
-    executing the index scans on &lt;literal&gt;tenk2&lt;/literal&gt;.
+    the node and the total number of rows processed by the node across all
+    executions.  In the above example, we spent a total of 0.030 milliseconds
+    executing the index scans on &lt;literal&gt;tenk2&lt;/literal&gt;, and they handled a
+    total of 10 rows.
 </span>
-問い合わせ計画の中には、何回も副計画ノードを実行する可能性のあるものがあります。
+《マッチ度[80.983182]》問い合わせ計画の中には、何回も副計画ノードを実行する可能性のあるものがあります。
 例えば、上述のネステッドループの計画では、内部インデックススキャンは外部の行ごとに一度行われます。
 このような場合、<code class="literal">loops</code>値はそのノードを実行する総回数を報告し、表示される実際の時間と行数は1実行当たりの平均です。
 これで値を表示された推定コストと比較できるようになります。
 <code class="literal">loops</code>値をかけることで、そのノードで実際に費やされた総時間を得ることができます。
 上の例では、<code class="literal">tenk2</code>に対するインデックススキャンの実行のために合計0.030ミリ秒要しています。
+《機械翻訳》一部の問い合わせ計画では、サブプランのノードが複数回実行される可能性があります。
+例の場合、内側のインデックススキャンは、上記のネストした行プランの外側のループごとに1回実行されます。
+このような場合、<code class="literal">loops</code>値はノードの実行回数の合計を報告し、表示される実際の時間と行の値は、実行ごとの平均です。
+これは、コストの推定値が表示される方法に匹敵する数値をmakeするために行われます。
+<code class="literal">loops</code>値を乗算して、ノードで実際に費やされた合計時間と、すべての実行でノードによって処理された合計行数を取得します。
+上記の例では、インデックススキャンの実行に合計0.030ミリ秒かかり<code class="literal">tenk2</code>、合計10行を処理しました。
+   </p><p>
+<span class="original">
+    Parallel execution will also cause nodes to be executed more than once.
+    This is also reported with the &lt;literal&gt;loops&lt;/literal&gt; value. We can
+    change some planner settings to make the planner pick a parallel plan for
+    the above query:
+</span>
+《機械翻訳》パラレルを実行すると、ノードが複数回実行されることにもなります。
+これは<code class="literal">loops</code>値でも報告されます。
+一部のプランナ設定をmakeに変更できます。
+プランナは上記のパラレルプランに対して問い合わせを選択します:。
+   </p><pre class="screen">
+SET min_parallel_table_scan_size = 0;
+SET parallel_tuple_cost = 0;
+SET parallel_setup_cost = 0;
+
+EXPLAIN ANALYZE SELECT *
+FROM tenk1 t1, tenk2 t2
+WHERE t1.unique1 &lt; 10 AND t1.unique2 = t2.unique2;
+                                                                QUERY PLAN
+-------------------------------------------------------------------​-------------------------------------------------------------------​----
+ Gather  (cost=4.65..70.96 rows=10 width=488) (actual time=1.161..11.655 rows=10.00 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=78 read=6
+   -&gt;  Nested Loop  (cost=4.65..70.96 rows=4 width=488) (actual time=0.247..0.317 rows=3.33 loops=3)
+         Buffers: shared hit=78 read=6
+         -&gt;  Parallel Bitmap Heap Scan on tenk1 t1  (cost=4.36..39.31 rows=4 width=244) (actual time=0.228..0.249 rows=3.33 loops=3)
+               Recheck Cond: (unique1 &lt; 10)
+               Heap Blocks: exact=10
+               Buffers: shared hit=54
+               -&gt;  Bitmap Index Scan on tenk1_unique1  (cost=0.00..4.36 rows=10 width=0) (actual time=0.438..0.439 rows=10.00 loops=1)
+                     Index Cond: (unique1 &lt; 10)
+                     Index Searches: 1
+                     Buffers: shared hit=2
+         -&gt;  Index Scan using tenk2_unique2 on tenk2 t2  (cost=0.29..7.90 rows=1 width=244) (actual time=0.016..0.017 rows=1.00 loops=10)
+               Index Cond: (unique2 = t1.unique2)
+               Index Searches: 10
+               Buffers: shared hit=24 read=6
+ Planning:
+   Buffers: shared hit=327 read=3
+ Planning Time: 4.781 ms
+ Execution Time: 11.858 ms
+(22 rows)
+</pre><p>
+<span class="original">
+    The parallel bitmap heap scan was split into three separate
+    executions: one in the leader (since
+    &lt;xref linkend="guc-parallel-leader-participation"/&gt; is on by default),
+    and one in each of the two launched workers.  Similarly to sequential
+    repeated executions, rows and actual time are averages per-worker.
+    Multiply by the &lt;literal&gt;loops&lt;/literal&gt; value to get the total number
+    of rows processed by the node across all workers.  The total time
+    spent in all workers can be calculated similarly, but since this time
+    is spent concurrently, it is not equivalent to total elapsed time.
+</span>
+《機械翻訳》パラレルビットマップヒープスキャンは3つの個別の実行に分割されました。
+1つはリーダー（<a class="xref" href="runtime-config-resource.html#GUC-PARALLEL-LEADER-PARTICIPATION">parallel_leader_participation</a>はデフォルトによってオンになっているため）で、もう1つは起動した2つのワーカーのそれぞれです。
+シーケンシャルの反復実行と同様に、行および実際の時間はワーカーごとの平均です。
+<code class="literal">loops</code>値を乗算して、すべてのワーカーでノードによって処理された行の合計数を取得します。
+すべてのワーカーで費やされた合計時間も同様に計算できますが、この時間は同時に費やされるため、合計経過時間とは等しくありません。
    </p><p>
 <span class="original">
     In some cases &lt;command&gt;EXPLAIN ANALYZE&lt;/command&gt; shows additional execution
@@ -1449,4 +1518,4 @@ EXPLAIN ANALYZE SELECT * FROM tenk1 WHERE unique1 &lt; 100 AND unique2 &gt; 9000
 しかし、プラン時にパラメータ値が入手できずそのノードが行を生成できないために、エグゼキュータがあるノードが実行不要であると判断できるケースがあります。
 （今の所、これはパーティションテーブルをスキャンしているAppendあるいはMergeAppendノードの子ノードでのみ起きることがあります。）
 これが起きると、これらのプランノードは<code class="command">EXPLAIN</code>の出力から削除され、<code class="literal">Subplans Removed: <em class="replaceable"><code>N</code></em></code>という注釈が代わりに表示されます。
-   </p></div></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="performance-tips.html" title="第14章 性能に関するヒント">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="performance-tips.html" title="第14章 性能に関するヒント">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="planner-stats.html" title="14.2. プランナで使用される統計情報">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">第14章 性能に関するヒント </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 18.7文書">ホーム</a></td><td width="40%" align="right" valign="top"> 14.2. プランナで使用される統計情報</td></tr></table></div></body></html>
+   </p></div></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="performance-tips.html" title="第14章 性能に関するヒント">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="performance-tips.html" title="第14章 性能に関するヒント">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="planner-stats.html" title="14.2. プランナで使用される統計情報">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">第14章 性能に関するヒント </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 19.0文書">ホーム</a></td><td width="40%" align="right" valign="top"> 14.2. プランナで使用される統計情報</td></tr></table></div></body></html>

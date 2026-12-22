@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>65.2. GiSTインデックス</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="btree.html" title="65.1. B-Treeインデックス" /><link rel="next" href="spgist.html" title="65.3. SP-GiSTインデックス" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 18.7文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="indextypes.html" title="第65章 組み込みインデックスアクセスメソッド">第65章 組み込みインデックスアクセスメソッド</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 18.7 : gist.html">誤訳等の報告
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>65.2. GiSTインデックス</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="btree.html" title="65.1. B-Treeインデックス" /><link rel="next" href="spgist.html" title="65.3. SP-GiSTインデックス" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 19.0文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="indextypes.html" title="第65章 組み込みインデックスアクセスメソッド">第65章 組み込みインデックスアクセスメソッド</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 19.0 : gist.html">誤訳等の報告
                     </a></div></td></tr><tr><td width="10%" align="left"><a accesskey="p" href="btree.html" title="65.1. B-Treeインデックス">前へ</a> </td><td width="10%" align="left"><a accesskey="u" href="indextypes.html" title="第65章 組み込みインデックスアクセスメソッド">上へ</a></td><td width="60%" align="center">65.2. GiSTインデックス</td><td width="20%" align="right"> <a accesskey="n" href="spgist.html" title="65.3. SP-GiSTインデックス">次へ</a></td></tr></table><hr /></div><div class="sect1" id="GIST"><div class="titlepage"><div><div><h2 class="title" style="clear: both">65.2. GiSTインデックス <a href="#GIST" class="id_link">#</a></h2></div></div></div><span class="original">
 &lt;title&gt;GiST Indexes&lt;/title&gt;
 </span><a id="id-1.10.17.3.2" class="indexterm"></a><a id="id-1.10.17.3.3" class="indexterm"></a><div class="sect2" id="GIST-INTRO"><div class="titlepage"><div><div><h3 class="title">65.2.1. はじめに <a href="#GIST-INTRO" class="id_link">#</a></h3></div></div></div><span class="original">
@@ -135,14 +135,10 @@ CREATE INDEX ON my_table USING GIST (my_inet_column inet_ops);
    index will depend on the &lt;function&gt;penalty&lt;/function&gt; and &lt;function&gt;picksplit&lt;/function&gt;
    methods.
    Two optional methods are &lt;function&gt;compress&lt;/function&gt; and
-   &lt;function&gt;decompress&lt;/function&gt;, which allow an index to have internal tree data of
-   a different type than the data it indexes. The leaves are to be of the
-   indexed data type, while the other tree nodes can be of any C struct (but
-   you still have to follow &lt;productname&gt;PostgreSQL&lt;/productname&gt; data type rules here,
-   see about &lt;literal&gt;varlena&lt;/literal&gt; for variable sized data). If the tree's
-   internal data type exists at the SQL level, the &lt;literal&gt;STORAGE&lt;/literal&gt; option
-   of the &lt;command&gt;CREATE OPERATOR CLASS&lt;/command&gt; command can be used.
-   The optional eighth method is &lt;function&gt;distance&lt;/function&gt;, which is needed
+   &lt;function&gt;decompress&lt;/function&gt;, which allow an index to store keys that
+   are of a different type than the data it indexes, or are a compressed
+   representation of that type.
+   The optional eighth method &lt;function&gt;distance&lt;/function&gt; is needed
    if the operator class wishes to support ordered scans (nearest-neighbor
    searches). The optional ninth method &lt;function&gt;fetch&lt;/function&gt; is needed if the
    operator class wishes to support index-only scans, except when the
@@ -156,8 +152,9 @@ CREATE INDEX ON my_table USING GIST (my_inet_column inet_ops);
    &lt;filename&gt;src/include/access/cmptype.h&lt;/filename&gt;) into strategy numbers
    used by the operator class.  This lets the core code look up operators for
    temporal constraint indexes.
+   All these methods are described in more detail below.
 </span>
-<acronym class="acronym">GiST</acronym>用の演算子クラスが提供しなければならないメソッドが5つ、オプションで提供可能なメソッドが7つあります。
+《マッチ度[65.389527]》《タグ不一致》<acronym class="acronym">GiST</acronym>用の演算子クラスが提供しなければならないメソッドが5つ、オプションで提供可能なメソッドが7つあります。
 インデックスの正確性は、<code class="function">same</code>、<code class="function">consistent</code>、<code class="function">union</code>メソッドを適切に実装することで保証されます。
 一方、インデックスの効率（容量と速度）は<code class="function">penalty</code>と<code class="function">picksplit</code>メソッドに依存します。
 オプションのメソッドの２つは、<code class="function">compress</code>と<code class="function">decompress</code>です。これによりインデックスはインデックス付けするデータと異なるデータ型のツリーデータを内部で持つことができるようになります。
@@ -172,6 +169,20 @@ CREATE INDEX ON my_table USING GIST (my_inet_column inet_ops);
 オプションの11番目のメソッド<code class="function">sortsupport</code>は、<acronym class="acronym">GiST</acronym>インデックスの構築を高速にするのに使われます。
 オプションの12番目のメソッド<code class="function">stratnum</code>は、（<code class="filename">src/include/access/cmptype.h</code>にある）比較型を演算子クラスで使用されるストラテジ番号に変換します。
 これにより、コアコードは時間的な制約インデックスの演算子を検索できます。
+《機械翻訳》インデックスの演算子クラス<acronym class="acronym">GiST</acronym>が提供しなければならないメソッドは5つあり、そのうち7つはオプショナルです。
+インデックスの正確さは、<code class="function">same</code>、<code class="function">consistent</code>および<code class="function">union</code>メソッドの適切な実装によって保証されます。
+一方、インデックスの効率性（サイズと速度）は、<code class="function">penalty</code>および<code class="function">picksplit</code>メソッドに依存します。
+オプショナルのメソッドには<code class="function">compress</code>と<code class="function">decompress</code>があります。
+これらのメソッドを使用すると、インデックスは、インデックスを作成するデータとは異なるタイプのキー、またはそのタイプの圧縮表現形式のキーを格納できます。
+オプショナルの8番目のメソッド<code class="function">distance</code>は、演算子クラスがサポート順スキャン（最近傍検索）を希望する場合に必要です。
+オプショナルの9番目のメソッド<code class="function">fetch</code>は、演算子クラスがサポートインデックスのみのスキャンを希望する場合に必要です。
+ただし、<code class="function">compress</code>メソッドが省略されている場合を除きます。
+オプショナルの10番目のメソッド<code class="function">options</code>は、に指定されたパラメータがある場合に必要です。
+オプショナルの11番目の<code class="function">stratnum</code> <code class="function">sortsupport</code>は、<acronym class="acronym"></acronym>の構築を高速化するために使用されます。
+の12番目のは、（<code class="filename">src/include/access/cmptype.h</code>からの）比較タイプを、で使用されるユーザ番号に変換するために使用されます。
+これにより、はtemporalインデックスの演算子を検索できます。
+これらすべてのメソッドについては、以下で詳しく説明します。
+メソッドコアコードメソッド演算子クラスGiST演算子クラスインデックスストラテジオプショナル制約
  </p><div class="variablelist"><dl class="variablelist"><dt><span class="term"><code class="function">consistent</code></span></dt><dd><p>
 <span class="original">
        Given an index entry &lt;literal&gt;p&lt;/literal&gt; and a query value &lt;literal&gt;q&lt;/literal&gt;,
@@ -229,7 +240,9 @@ my_consistent(PG_FUNCTION_ARGS)
     GISTENTRY  *entry = (GISTENTRY *) PG_GETARG_POINTER(0);
     data_type  *query = PG_GETARG_DATA_TYPE_P(1);
     StrategyNumber strategy = (StrategyNumber) PG_GETARG_UINT16(2);
-    /* Oid subtype = PG_GETARG_OID(3); */
+#ifdef NOT_USED
+    Oid         subtype = PG_GETARG_OID(3);
+#endif
     bool       *recheck = (bool *) PG_GETARG_POINTER(4);
     data_type  *key = DatumGetDataType(entry-&gt;key);
     bool        retval;
@@ -392,6 +405,31 @@ my_union(PG_FUNCTION_ARGS)
 <code class="function">compress</code>メソッドが省略されている場合、データ項目は変更されずにインデックスに格納されます。
       </p><p>
 <span class="original">
+       Use the &lt;literal&gt;STORAGE&lt;/literal&gt; option of the &lt;command&gt;CREATE
+       OPERATOR CLASS&lt;/command&gt; command to define the data type that is
+       stored in the index, if it is different from the data type being
+       indexed.  Be aware however that the &lt;literal&gt;STORAGE&lt;/literal&gt; data
+       type is only used to define the physical properties of the index
+       entries (their &lt;replaceable&gt;typlen&lt;/replaceable&gt;,
+       &lt;replaceable&gt;typbyval&lt;/replaceable&gt;,
+       and &lt;replaceable&gt;typalign&lt;/replaceable&gt; attributes).  What is
+       actually in the index datums is under the control of the
+       &lt;function&gt;compress&lt;/function&gt; and &lt;function&gt;decompress&lt;/function&gt;
+       methods, so long as the stored datums match those properties.
+       It is allowed for &lt;function&gt;compress&lt;/function&gt; to produce different
+       representations for leaf keys than for keys on higher-level index
+       pages, so long as both representations match
+       the &lt;literal&gt;STORAGE&lt;/literal&gt; data type.
+</span>
+《機械翻訳》<code class="command">CREATE OPERATOR CLASS</code>ストレージが索引付けされているコマンドと異なる場合、インデックスに格納されるデータタイプを定義するには、データタイプのストレージオプションを使用します。
+ただし、<code class="literal">インデックス</code>データタイプは、エントリの物理的プロパティ（<em class="replaceable"><code>typlen</code></em>、<em class="replaceable"><code>typbyval</code></em>および<em class="replaceable"><code>typalign</code></em>属性）を定義するためにのみ使用されることに注意してください。
+インデックスデータムに実際に存在するものは、<code class="function">compress</code>および<code class="function">decompress</code>メソッドのコントロールにあります。
+ただし、格納されたデータムがこれらのプロパティをマッチしている場合に限ります。
+<code class="function">compress</code>では、リーフキーに対して、上位レベルインデックスページのキーに対する表現とは異なる表現を生成できます。
+ただし、両方の表現がマッチ<code class="literal">STORAGE</code>データタイプ)である場合に限ります。
+<code class="literal"></code>
+      </p><p>
+<span class="original">
         The &lt;acronym&gt;SQL&lt;/acronym&gt; declaration of the function must look like this:
 </span>
 この関数の<acronym class="acronym">SQL</acronym>宣言は以下のようになります。
@@ -423,14 +461,14 @@ my_compress(PG_FUNCTION_ARGS)
         /* replace entry-&amp;gt;key with a compressed version */
 </span>
         /* 圧縮バージョンで entry-&gt;key を差し替え */
-        compressed_data_type *compressed_data = palloc(sizeof(compressed_data_type));
+        compressed_data_type *compressed_data = palloc_object(compressed_data_type);
 
 <span class="original">
         /* fill *compressed_data from entry-&amp;gt;key ... */
 </span>
         /* entry-&gt;key ... から *compressed_data を補填 */
 
-        retval = palloc(sizeof(GISTENTRY));
+        retval = palloc_object(GISTENTRY);
         gistentryinit(*retval, PointerGetDatum(compressed_data),
                       entry-&gt;rel, entry-&gt;page, entry-&gt;offset, FALSE);
     }
@@ -804,8 +842,10 @@ my_distance(PG_FUNCTION_ARGS)
     GISTENTRY  *entry = (GISTENTRY *) PG_GETARG_POINTER(0);
     data_type  *query = PG_GETARG_DATA_TYPE_P(1);
     StrategyNumber strategy = (StrategyNumber) PG_GETARG_UINT16(2);
-    /* Oid subtype = PG_GETARG_OID(3); */
-    /* bool *recheck = (bool *) PG_GETARG_POINTER(4); */
+#ifdef NOT_USED
+    Oid         subtype = PG_GETARG_OID(3);
+    bool       *recheck = (bool *) PG_GETARG_POINTER(4);
+#endif
     data_type  *key = DatumGetDataType(entry-&gt;key);
     double      retval;
 
@@ -917,8 +957,8 @@ my_fetch(PG_FUNCTION_ARGS)
     fetched_data_type *fetched_data;
     GISTENTRY  *retval;
 
-    retval = palloc(sizeof(GISTENTRY));
-    fetched_data = palloc(sizeof(fetched_data_type));
+    retval = palloc_object(GISTENTRY);
+    fetched_data = palloc_object(fetched_data_type);
 
     /*
 <span class="original">
@@ -1424,4 +1464,4 @@ GiSTインデックスを構築する一番簡単な方法は、全項目を単�
 </span><p>トライグラム一致を使用したテキストの類似性</p></dd><dt><span class="term"><code class="filename">seg</code></span></dt><dd><span class="original">
     &lt;para&gt;Indexing for &lt;quote&gt;float ranges&lt;/quote&gt;&lt;/para&gt;
 </span><p><span class="quote">「<span class="quote">浮動小数点範囲</span>」</span>のインデックス</p></dd></dl></div><p>
- </p></div></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="btree.html" title="65.1. B-Treeインデックス">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="indextypes.html" title="第65章 組み込みインデックスアクセスメソッド">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="spgist.html" title="65.3. SP-GiSTインデックス">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">65.1. B-Treeインデックス </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 18.7文書">ホーム</a></td><td width="40%" align="right" valign="top"> 65.3. SP-GiSTインデックス</td></tr></table></div></body></html>
+ </p></div></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="btree.html" title="65.1. B-Treeインデックス">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="indextypes.html" title="第65章 組み込みインデックスアクセスメソッド">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="spgist.html" title="65.3. SP-GiSTインデックス">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">65.1. B-Treeインデックス </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 19.0文書">ホーム</a></td><td width="40%" align="right" valign="top"> 65.3. SP-GiSTインデックス</td></tr></table></div></body></html>

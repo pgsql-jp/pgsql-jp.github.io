@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>19.5. 先行書き込みログ（WAL）</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="runtime-config-resource.html" title="19.4. 資源の消費" /><link rel="next" href="runtime-config-replication.html" title="19.6. レプリケーション" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 18.7文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="runtime-config.html" title="第19章 サーバ設定">第19章 サーバ設定</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 18.7 : runtime-config-wal.html">誤訳等の報告
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>19.5. 先行書き込みログ（WAL）</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="runtime-config-resource.html" title="19.4. 資源の消費" /><link rel="next" href="runtime-config-replication.html" title="19.6. レプリケーション" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 19.0文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="runtime-config.html" title="第19章 サーバ設定">第19章 サーバ設定</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 19.0 : runtime-config-wal.html">誤訳等の報告
                     </a></div></td></tr><tr><td width="10%" align="left"><a accesskey="p" href="runtime-config-resource.html" title="19.4. 資源の消費">前へ</a> </td><td width="10%" align="left"><a accesskey="u" href="runtime-config.html" title="第19章 サーバ設定">上へ</a></td><td width="60%" align="center">19.5. 先行書き込みログ（WAL）</td><td width="20%" align="right"> <a accesskey="n" href="runtime-config-replication.html" title="19.6. レプリケーション">次へ</a></td></tr></table><hr /></div><div class="sect1" id="RUNTIME-CONFIG-WAL"><div class="titlepage"><div><div><h2 class="title" style="clear: both">19.5. 先行書き込みログ（WAL） <a href="#RUNTIME-CONFIG-WAL" class="id_link">#</a></h2></div></div></div><span class="original">
     &lt;title&gt;Write Ahead Log&lt;/title&gt;
 </span><p>
@@ -76,6 +76,21 @@
 <code class="literal">logical</code>レベルでは、<code class="literal">replica</code>と同じ情報が記録されるのに加え、ロジカルチェンジセットをWALから取り出すのに必要な情報が追加されます。
 <code class="literal">logical</code>を使うとWALの量が増えます。
 とりわけ、多数のテーブルが<code class="literal">REPLICA IDENTITY FULL</code>と設定されていて(訳注: ALTER TABLE参照)、多くの<code class="command">UPDATE</code>と<code class="command">DELETE</code>文が実行される場合はこのことが言えます。
+       </p><p>
+<span class="original">
+        It is important to note that when &lt;varname&gt;wal_level&lt;/varname&gt; is set to
+        &lt;literal&gt;replica&lt;/literal&gt;, the effective WAL level can automatically change
+        based on the presence of &lt;link linkend="logicaldecoding-replication-slots"&gt;
+        logical replication slots&lt;/link&gt;. The system automatically increases the
+        effective WAL level to &lt;literal&gt;logical&lt;/literal&gt; when creating the first
+        logical replication slot, and decreases it back to &lt;literal&gt;replica&lt;/literal&gt;
+        when dropping or invalidating the last logical replication slot. The current
+        effective WAL level can be monitored through
+        &lt;xref linkend="guc-effective-wal-level"/&gt; parameter.
+</span>
+《機械翻訳》ノートにとって重要なことは、<code class="varname">wal_level</code>が<code class="literal">replica</code>に設定された場合、有効なWALレベルが<a class="link" href="logicaldecoding-explanation.html#LOGICALDECODING-REPLICATION-SLOTS" title="47.2.2. レプリケーションスロット">論理レプリケーションスロット</a>の有無に基づいて自動的に変更されることです。
+システムは自動的に有効なWALレベルを<code class="literal">logical</code>最初の論理レプリケーションスロットを作成した時に増加させ、<code class="literal">replica</code>最後の論理レプリケーションスロットを削除したり無効にしたりした時には減少させて戻します。
+現在の有効なWALレベルは<a class="xref" href="runtime-config-preset.html#GUC-EFFECTIVE-WAL-LEVEL">effective_wal_level</a>パラメータを通して監視できます。
        </p><p>
 <span class="original">
         In releases prior to 9.6, this parameter also allowed the
@@ -413,23 +428,30 @@ WALの更新をディスクへ強制するのに使用される方法です。
         &lt;xref linkend="guc-full-page-writes"/&gt; is on, during a base backup,
         etc.).
         A compressed page image will be decompressed during WAL replay.
-        The supported methods are &lt;literal&gt;pglz&lt;/literal&gt;,
-        &lt;literal&gt;lz4&lt;/literal&gt; (if &lt;productname&gt;PostgreSQL&lt;/productname&gt;
-        was compiled with &lt;option&gt;&amp;#45;-with-lz4&lt;/option&gt;) and
-        &lt;literal&gt;zstd&lt;/literal&gt; (if &lt;productname&gt;PostgreSQL&lt;/productname&gt;
-        was compiled with &lt;option&gt;&amp;#45;-with-zstd&lt;/option&gt;).
-        The value &lt;literal&gt;on&lt;/literal&gt; is a historical spelling of &lt;literal&gt;pglz&lt;/literal&gt;.
+        The supported methods are &lt;literal&gt;off&lt;/literal&gt;, &lt;literal&gt;on&lt;/literal&gt;,
+        &lt;literal&gt;zstd&lt;/literal&gt; (if &lt;productname&gt;PostgreSQL&lt;/productname&gt; was compiled with &lt;option&gt;&amp;#45;-with-zstd&lt;/option&gt;),
+        &lt;literal&gt;lz4&lt;/literal&gt; (if &lt;productname&gt;PostgreSQL&lt;/productname&gt; was compiled with &lt;option&gt;&amp;#45;-with-lz4&lt;/option&gt;), and
+        &lt;literal&gt;pglz&lt;/literal&gt;.
+        The value &lt;literal&gt;on&lt;/literal&gt; selects the first of &lt;literal&gt;zstd&lt;/literal&gt;,
+        &lt;literal&gt;lz4&lt;/literal&gt;, &lt;literal&gt;pglz&lt;/literal&gt; that is available.
         The default value is &lt;literal&gt;off&lt;/literal&gt;.
         Only superusers and users with the appropriate &lt;literal&gt;SET&lt;/literal&gt;
         privilege can change this setting.
 </span>
-このパラメータは、指定された圧縮方式を使用したWALの圧縮を有効にします。
+《マッチ度[74.116424]》《タグ不一致》このパラメータは、指定された圧縮方式を使用したWALの圧縮を有効にします。
 有効にすると、<span class="productname">PostgreSQL</span>サーバはWALに書き込まれる全てのページイメージを圧縮します（例えば、<a class="xref" href="runtime-config-wal.html#GUC-FULL-PAGE-WRITES">full_page_writes</a>がオンの時やベースバックアップ中です）。
 圧縮されたページイメージはWAL再生中に伸長されます。
 サポートされている方法は<code class="literal">pglz</code>、<code class="literal">lz4</code>（<span class="productname">PostgreSQL</span>が<code class="option">--with-lz4</code>でコンパイルされた場合）および<code class="literal">zstd</code>（<span class="productname">PostgreSQL</span>が<code class="option">--with-zstd</code>でコンパイルされた場合）です。
 値<code class="literal">on</code>は、<code class="literal">pglz</code>を指定する旧来の表記です。
 デフォルト値は<code class="literal">off</code>です。
 スーパーユーザと適切な<code class="literal">SET</code>権限を持つユーザのみがこの設定を変更できます。
+《機械翻訳》このパラメータは、指定した圧縮メソッドを使用したWALの圧縮を有効にします。
+有効にすると、<span class="productname">PostgreSQL</span>サーバはWALに書き込まれたフルページイメージを圧縮します（例えば、<a class="xref" href="runtime-config-wal.html#GUC-FULL-PAGE-WRITES">full_page_writes</a>がオンの場合、ベースバックアップ中など。
+圧縮されたページイメージは、WALリプレイ中に解凍されます。
+サポートされているメソッドは、<code class="literal">off</code>,<code class="literal">on</code>,<code class="literal">zstd</code>(if<span class="productname">PostgreSQL</span><code class="option">--with-zstd</code>でコンパイルされた）,<code class="literal">lz4</code>（if<span class="productname">PostgreSQL</span><code class="option">--with-lz4</code>でコンパイルされた）,および<code class="literal">pglz</code>です。
+<code class="literal">on</code>の値は、<code class="literal">zstd</code>,<code class="literal">lz4</code>,<code class="literal">pglz</code>のうち、使用可能な最初の値を選択します。
+デフォルト値は<code class="literal">off</code>です。
+スーパーユーザおよび適切な<code class="literal">SET</code>権限を持つユーザのみがこの設定を変更できます。
        </p><p>
 <span class="original">
         Enabling compression can reduce the WAL volume without
@@ -798,14 +820,19 @@ WALセグメントファイルが溢れることが原因で起きるチェッ�
         difference between the two modes, but when set to &lt;literal&gt;always&lt;/literal&gt;
         the WAL archiver is enabled also during archive recovery or standby
         mode. In &lt;literal&gt;always&lt;/literal&gt; mode, all files restored from the archive
-        or streamed with streaming replication will be archived (again). See
+        or streamed with streaming physical replication will be archived (again). See
         &lt;xref linkend="continuous-archiving-in-standby"/&gt; for details.
 </span>
-<code class="varname">archive_mode</code>が有効な場合、<a class="xref" href="runtime-config-wal.html#GUC-ARCHIVE-COMMAND">archive_command</a>あるいは<a class="xref" href="runtime-config-wal.html#GUC-ARCHIVE-LIBRARY">archive_library</a>を設定することにより、完了したWALセグメントはアーカイブ格納領域に送信されます。
+《マッチ度[86.433566]》<code class="varname">archive_mode</code>が有効な場合、<a class="xref" href="runtime-config-wal.html#GUC-ARCHIVE-COMMAND">archive_command</a>あるいは<a class="xref" href="runtime-config-wal.html#GUC-ARCHIVE-LIBRARY">archive_library</a>を設定することにより、完了したWALセグメントはアーカイブ格納領域に送信されます。
 無効にするための<code class="literal">off</code>に加え、2つのモードがあります。<code class="literal">on</code>と<code class="literal">always</code>です。
 通常の運用ではこの2つのモードには違いはありませんが、<code class="literal">always</code>に設定すると、アーカイブリカバリおよびスタンバイモードでWALアーカイバが有効になります。
 <code class="literal">always</code>モードでは、アーカイブからリストアされたファイルや、ストリーミングレプリケーションでストリームされたファイルもすべて(再び)アーカイブされます。
-詳細は<a class="xref" href="warm-standby.html#CONTINUOUS-ARCHIVING-IN-STANDBY" title="26.2.9. スタンバイにおける継続的アーカイビング">26.2.9</a>を参照してください。
+詳細は<a class="xref" href="warm-standby.html#CONTINUOUS-ARCHIVING-IN-STANDBY" title="26.2.10. スタンバイにおける継続的アーカイビング">26.2.10</a>を参照してください。
+《機械翻訳》<code class="varname">archive_mode</code>が有効になっている場合、<a class="xref" href="runtime-config-wal.html#GUC-ARCHIVE-COMMAND">archive_command</a>または<a class="xref" href="runtime-config-wal.html#GUC-ARCHIVE-LIBRARY">archive_library</a>を設定することにより、完了したWALセグメントがアーカイブストレージに送信されます。
+無効にするための<code class="literal">off</code>に加えて、2つのモードがあります:<code class="literal">on</code>、および<code class="literal">always</code>。
+通常の操作では、2つのモードの間に差はありませんが、<code class="literal">always</code>に設定されている場合、WALアーカイバはアーカイブリカバリまたはスタンバイモードの間も有効になります。
+<code class="literal">always</code>モードでは、アーカイブから復元されたすべてのファイル、またはストリーミング物理レプリケーションでストリーミングされたすべてのファイルが（再び）アーカイブされます。
+詳細は<a class="xref" href="warm-standby.html#CONTINUOUS-ARCHIVING-IN-STANDBY" title="26.2.10. スタンバイにおける継続的アーカイビング">26.2.10</a>を参照してください。
        </p><p>
 <span class="original">
         &lt;varname&gt;archive_mode&lt;/varname&gt; is a separate setting from
@@ -915,14 +942,14 @@ WALアーカイバプロセスは、このパラメータが変更されたと�
         full files.  Therefore, it is unwise to use a very short
         &lt;varname&gt;archive_timeout&lt;/varname&gt; &amp;mdash; it will bloat your archive
         storage.  &lt;varname&gt;archive_timeout&lt;/varname&gt; settings of a minute or so are
-        usually reasonable.  You should consider using streaming replication,
+        usually reasonable.  You should consider using streaming physical replication,
         instead of archiving, if you want data to be copied off the primary
         server more quickly than that.
         If this value is specified without units, it is taken as seconds.
         This parameter can only be set in the
         &lt;filename&gt;postgresql.conf&lt;/filename&gt; file or on the server command line.
 </span>
-<a class="xref" href="runtime-config-wal.html#GUC-ARCHIVE-COMMAND">archive_command</a>または<a class="xref" href="runtime-config-wal.html#GUC-ARCHIVE-LIBRARY">archive_library</a> は、完了したWALセグメントに対してのみ呼び出されます。
+《マッチ度[86.809392]》<a class="xref" href="runtime-config-wal.html#GUC-ARCHIVE-COMMAND">archive_command</a>または<a class="xref" href="runtime-config-wal.html#GUC-ARCHIVE-LIBRARY">archive_library</a> は、完了したWALセグメントに対してのみ呼び出されます。
 したがって、サーバがWALトラフィックをほとんど生成しない場合（あるいはそのような余裕期間がある場合）、トランザクションの完了とアーカイブストレージへの安全な記録との間に長い遅延が発生する可能性があります。
 アーカイブされていないデータの古さを制限するために、<code class="varname">archive_timeout</code>を設定して、サーバに新しいWALセグメントファイルへの定期的な切り替えを強制することができます。
 このパラメータが0より大きい場合、サーバは、最後のセグメントファイル切り替えからこの時間が経過し、単一のチェックポイント（データベースアクティビティがない場合はチェックポイントはスキップされます）を含むデータベースアクティビティが発生するたびに新しいセグメントファイルへの切り替えを行います。
@@ -931,15 +958,27 @@ WALアーカイバプロセスは、このパラメータが変更されたと�
 通常は1分程度の<code class="varname">archive_timeout</code>設定が妥当です。
 プライマリサーバからデータをより迅速にコピーしたい場合は、アーカイブではなくストリーミングレプリケーションを使用することを検討してください。この値が単位なしで指定された場合、秒として取得されます。
 このパラメータは、<code class="filename">postgresql.conf</code>ファイルか、サーバのコマンドラインでのみ設定可能です。
+《機械翻訳》<a class="xref" href="runtime-config-wal.html#GUC-ARCHIVE-COMMAND">archive_command</a>または<a class="xref" href="runtime-config-wal.html#GUC-ARCHIVE-LIBRARY">archive_library</a>は、完了したWALセグメントに対してのみ呼び出されます。
+したがって、そのサーバでWALトラフィックがほとんど発生しない（または発生するスラック期間がある）場合は、あるトランザクションの完了からアーカイブストレージでのセーフ記録までの間に長い遅延が生じる可能性があります。
+アーカイブされていないデータの古さを制限するために、<code class="varname">archive_timeout</code>を設定して、定期的にスイッチへのサーバを新しいWALセグメントファイルに強制することができます。
+このパラメータがより大きいゼロの場合、サーバは、最後のセグメントファイルスイッチからこの時間が経過し、データベース活動状況が存在し、単一のチェックポイント（データベース活動状況がない場合、チェックポイントはスキップされたになります）が含まれている場合は、常に新しいセグメントファイルにスイッチされます。
+このノートでは、強制のために閉じたが早くなったアーカイブファイルは、完全にいっぱいになったファイルと同じのままです。
+したがって、非常に短い<code class="varname">archive_timeout</code>を使用するのは賢明ではありません。
+これにより、アーカイブストレージが肥大化することになります。
+<code class="varname">archive_timeout</code>設定を1分程度にするのが一般的に妥当です。
+より迅速にプライマリサーバをスタンバイサーバにコピーしたい場合は、プライマリサーバ、スタンバイサーバの使用を検討する必要があります。
+この設定は、<code class="filename">postgresql.conf</code> ファイルまたはサーバのコマンドラインでのみ設定できます。
        </p></dd></dl></div></div><div class="sect2" id="RUNTIME-CONFIG-WAL-RECOVERY"><div class="titlepage"><div><div><h3 class="title">19.5.4. リカバリ <a href="#RUNTIME-CONFIG-WAL-RECOVERY" class="id_link">#</a></h3></div></div></div><span class="original">
     &lt;title&gt;Recovery&lt;/title&gt;
 </span><a id="id-1.6.6.9.6.2" class="indexterm"></a><a id="id-1.6.6.9.6.3" class="indexterm"></a><p>
 <span class="original">
      This section describes the settings that apply to recovery in general,
-     affecting crash recovery, streaming replication and archive-based
+     affecting crash recovery, streaming physical replication and archive-based
      replication.
 </span>
-この節では、クラッシュリカバリ、ストリーミングレプリケーション、およびアーカイブベースのレプリケーションに影響する一般的なリカバリに適用される設定について説明します。
+《マッチ度[84.810127]》この節では、クラッシュリカバリ、ストリーミングレプリケーション、およびアーカイブベースのレプリケーションに影響する一般的なリカバリに適用される設定について説明します。
+《機械翻訳》このセクションでは、リカバリ全般に適用される設定について説明します。
+この設定は、クラッシュリカバリ、ストリーミング物理レプリケーション、およびアーカイブを拠点とするレプリケーションに影響します。
     </p><div class="variablelist"><dl class="variablelist"><dt id="GUC-RECOVERY-PREFETCH"><span class="term"><code class="varname">recovery_prefetch</code> (<code class="type">enum</code>)
       <a id="id-1.6.6.9.6.5.1.1.3" class="indexterm"></a>
       <a id="id-1.6.6.9.6.5.1.1.4" class="indexterm"></a>
@@ -1041,7 +1080,7 @@ WALアーカイバプロセスは、このパラメータが変更されたと�
 <span class="original">
         The local shell command to execute to retrieve an archived segment of
         the WAL file series. This parameter is required for archive recovery,
-        but optional for streaming replication.
+        but optional for streaming physical replication.
         Any &lt;literal&gt;%f&lt;/literal&gt; in the string is
         replaced by the name of the file to retrieve from the archive,
         and any &lt;literal&gt;%p&lt;/literal&gt; is replaced by the copy destination path name
@@ -1049,7 +1088,7 @@ WALアーカイバプロセスは、このパラメータが変更されたと�
         (The path name is relative to the current working directory,
         i.e., the cluster's data directory.)
         Any &lt;literal&gt;%r&lt;/literal&gt; is replaced by the name of the file containing the
-        last valid restart point. That is the earliest file that must be kept
+        last valid restartpoint. That is the earliest file that must be kept
         to allow a restore to be restartable, so this information can be used
         to truncate the archive to just the minimum required to support
         restarting from the current restore. &lt;literal&gt;%r&lt;/literal&gt; is typically only
@@ -1057,7 +1096,7 @@ WALアーカイバプロセスは、このパラメータが変更されたと�
         (see &lt;xref linkend="warm-standby"/&gt;).
         Write &lt;literal&gt;%%&lt;/literal&gt; to embed an actual &lt;literal&gt;%&lt;/literal&gt; character.
 </span>
-一連のWALファイルからアーカイブセグメントを取り出すために実行するローカルのシェルコマンドです。
+《マッチ度[85.297080]》一連のWALファイルからアーカイブセグメントを取り出すために実行するローカルのシェルコマンドです。
 このパラメータはアーカイブリカバリでは必須ですが、ストリーミングレプリケーションではオプションです。
 文字列中の<code class="literal">%f</code>はアーカイブから取り出すファイルの名前に置換され、<code class="literal">%p</code>はサーバ上のコピー先のパス名に置換されます。
 （パス名は現在の作業ディレクトリの相対パス、つまりクラスタのデータディレクトリです。）
@@ -1066,6 +1105,16 @@ WALアーカイバプロセスは、このパラメータが変更されたと�
 <code class="literal">%r</code>は通常ウォームスタンバイ構成でのみ使用されます。
 （<a class="xref" href="warm-standby.html" title="26.2. ログシッピングスタンバイサーバ">26.2</a>参照。）
 <code class="literal">%</code>文字自体を埋め込むには<code class="literal">%%</code>と書いてください。
+《機械翻訳》WALローカルシェルコマンドのアーカイブ済セグメントを取得するための実行ファイルからへのシリーズ。
+このパラメータはアーカイブリカバリでは必須ですが、ストリーミング物理レプリケーションではオプショナルが必要です。
+文字列のAny <code class="literal">%f</code>はアーカイブから取得するファイルの名前に置き換えられ、any <code class="literal">%p</code>はサーバのコピーデスティネーション・パス名に置き換えられます。
+（パス名はカレントワーキングディレクトリ、つまりクラスタのデータディレクトリからの相対パス名です。）
+Any <code class="literal">%r</code>は、最後の有効なリスタートポイントを含むファイルの名前に置き換えられます。
+これは、リストアをリスタート可能にするために保持する必要がある最も古いファイルです。
+したがって、この情報を使用して、アーカイブを、からリスタートするために必要な最小数に切り捨てることができます。
+<code class="literal">%r</code>は通常、ウォームデルタ構成でのみ使用されます（<a class="xref" href="warm-standby.html" title="26.2. ログシッピングスタンバイサーバ">26.2</a>を参照）。
+Write <code class="literal">%%</code>実際の<code class="literal">%</code>文字を埋め込むため。
+サポートリストア現在スタンバイ
        </p><p>
 <span class="original">
         It is important for the command to return a zero exit status
@@ -1077,7 +1126,7 @@ WALアーカイバプロセスは、このパラメータが変更されたと�
 コマンドはアーカイブにないファイル名を聞かれる<span class="emphasis"><em>ことになります</em></span>。
 その場合には、非ゼロの値を返却しなければなりません。以下に例を示します。
 </p><pre class="programlisting">
-restore_command = 'cp /mnt/server/archivedir/%f "%p"'
+restore_command = 'cp "/mnt/server/archivedir/%f" "%p"'
 restore_command = 'copy "C:\\server\\archivedir\\%f" "%p"'  # Windows
 </pre><p>
 <span class="original">
@@ -1104,7 +1153,7 @@ restore_command = 'copy "C:\\server\\archivedir\\%f" "%p"'  # Windows
         cleaning up old archived WAL files that are no longer needed by the
         standby server.
         Any &lt;literal&gt;%r&lt;/literal&gt; is replaced by the name of the file containing the
-        last valid restart point.
+        last valid restartpoint.
         That is the earliest file that must be &lt;emphasis&gt;kept&lt;/emphasis&gt; to allow a
         restore to be restartable, and so all files earlier than &lt;literal&gt;%r&lt;/literal&gt;
         may be safely removed.
@@ -1114,13 +1163,19 @@ restore_command = 'copy "C:\\server\\archivedir\\%f" "%p"'  # Windows
         is often used in &lt;varname&gt;archive_cleanup_command&lt;/varname&gt; for
         single-standby configurations, for example:
 </span>
-オプションのパラメータは、すべてのリスタートポイントで実行されるシェルコマンドを指定します。
+《マッチ度[85.247884]》オプションのパラメータは、すべてのリスタートポイントで実行されるシェルコマンドを指定します。
 <code class="varname">archive_cleanup_command</code>の目的は、スタンバイサーバにとって必要とされない古いアーカイブWALファイルをクリーンアップする仕組みを提供することです。
 <code class="literal">%r</code>は最後の有効なリスタートポイントを含むファイル名に置換されます。
 これはリストアが再開可能であるために<span class="emphasis"><em>保持</em></span>しなければならない最古のファイルで、<code class="literal">%r</code>よりも前のすべてのファイルは安全に削除できます。
 これは現在のリストアからの再開をサポートするのに最小限必要なアーカイブを残して切り詰めるのに必要な情報として利用できます。
 単一のスタンバイ構成用の<code class="varname">archive_cleanup_command</code>で、たとえば以下のように、しばしば<a class="xref" href="pgarchivecleanup.html" title="pg_archivecleanup"><span class="refentrytitle"><span class="application">pg_archivecleanup</span></span></a>モジュールが使われます。
-</p><pre class="programlisting">archive_cleanup_command = 'pg_archivecleanup /mnt/server/archivedir %r'</pre><p>
+《機械翻訳》このオプショナルパラメータは、すべての再起動ポイントで実行されるシェルコマンドを指定します。
+<code class="varname">archive_cleanup_command</code>の目的は、スタンバイサーバで必要とされなくなった整理の古いアーカイブWALファイルのメカニズムを提供することです。
+Any <code class="literal">%r</code>は、最後の有効な再起動ポイントを含むファイルの名前に置き換えられます。
+これは、リストアを再起動可能にするために<span class="emphasis"><em>保持</em></span>する必要がある最も早いファイルであり、<code class="literal">%r</code>より前のすべてのファイルは安全に削除できます。
+この情報は、アーカイブを現在リストアからサポートリスタートに必要な最小限のものに切り捨てるために使用できます。
+<a class="xref" href="pgarchivecleanup.html" title="pg_archivecleanup"><span class="refentrytitle"><span class="application">pg_archivecleanup</span></span></a>モジュールは、<code class="varname">archive_cleanup_command</code>単一スタンバイ構成の場合は例:に対してでよく使用されます。
+</p><pre class="programlisting">archive_cleanup_command = 'pg_archivecleanup /mnt/server/archivedir "%r"'</pre><p>
 <span class="original">
         Note however that if multiple standby servers are restoring from the
         same archive directory, you will need to ensure that you do not delete
@@ -1159,12 +1214,16 @@ restore_command = 'copy "C:\\server\\archivedir\\%f" "%p"'  # Windows
         &lt;varname&gt;recovery_end_command&lt;/varname&gt; is to provide a mechanism for cleanup
         following replication or recovery.
         Any &lt;literal&gt;%r&lt;/literal&gt; is replaced by the name of the file containing the
-        last valid restart point, like in &lt;xref linkend="guc-archive-cleanup-command"/&gt;.
+        last valid restartpoint, like in &lt;xref linkend="guc-archive-cleanup-command"/&gt;.
 </span>
-このパラメータは、リカバリの終了時に一度だけ起動されるシェルコマンドを指定します。
+《マッチ度[88.135593]》このパラメータは、リカバリの終了時に一度だけ起動されるシェルコマンドを指定します。
 このパラメータはオプションです。
 <code class="varname">recovery_end_command</code>の目的はレプリケーションあるいはリカバリの後のクリーンアップのための機構を提供することにあります。
 <code class="literal">%r</code>は、<a class="xref" href="runtime-config-wal.html#GUC-ARCHIVE-CLEANUP-COMMAND">archive_cleanup_command</a>と同じように、有効な最後のリスタートポイントを含むWALファイル名に置換されます。
+《機械翻訳》このパラメータは、シェルコマンドの最後に1回だけ実行されるリカバリを指定します。
+このパラメータはオプショナルです。
+<code class="varname">recovery_end_command</code>の目的は、レプリケーションまたはリカバリに続くクリーンアップのメカニズムを提供することです。
+Any <code class="literal">%r</code>は、<a class="xref" href="runtime-config-wal.html#GUC-ARCHIVE-CLEANUP-COMMAND">archive_cleanup_command</a>のように、最後の有効な再起動ポイントを含むファイルの名前に置き換えられます。
        </p><p>
 <span class="original">
         If the command returns a nonzero exit status then a warning log
@@ -1268,6 +1327,25 @@ restore_command = 'copy "C:\\server\\archivedir\\%f" "%p"'  # Windows
 トランザクションIDはトランザクション起動時に順番に割り当てられますが、トランザクションは数字順によらず完了することがあることに留意してください。
 リカバリされるトランザクションは、指定されたものよりも前 (オプションによっては指定されたものも含まれる) にコミットされたものになります。
 正確な停止点は<a class="xref" href="runtime-config-wal.html#GUC-RECOVERY-TARGET-INCLUSIVE">recovery_target_inclusive</a>にも影響されます。
+       </p><p>
+<span class="original">
+        The value can be specified as either a 32-bit transaction ID or a 64-bit
+        transaction ID (consisting of an epoch and a 32-bit ID), such as the
+        value returned by &lt;function&gt;pg_current_xact_id()&lt;/function&gt;. When a
+        64-bit transaction ID is provided, only its 32-bit transaction ID
+        portion is used as the recovery target. For example, the values
+        4294968296 (epoch 1) and 8589935592 (epoch 2) both refer to the same
+        32-bit transaction ID, 1000.
+</span>
+《機械翻訳》値は、<code class="function">pg_current_xact_id()</code>.によって返される値のように、32ビットトランザクションIDまたは64ビットトランザクションID（エポックと32ビットIDで構成される）として指定できます。
+64ビットトランザクションIDが指定されている場合、その32ビットトランザクションID部分のみがリカバリターゲットとして使用されます。
+例の場合、値4294968296（エポック1）および8589935592（エポック2）は両方とも同じ32ビットトランザクションID、1000を参照します。
+       </p><p>
+<span class="original">
+        The effective transaction ID (the 32-bit portion) must be greater than
+        or equal to 3.
+</span>
+《機械翻訳》有効トランザクションID（32ビット分）が以上→3
        </p></dd><dt id="GUC-RECOVERY-TARGET-LSN"><span class="term"><code class="varname">recovery_target_lsn</code> (<code class="type">pg_lsn</code>)
       <a id="id-1.6.6.9.8.3.5.1.3" class="indexterm"></a>
       <a id="id-1.6.6.9.8.3.5.1.4" class="indexterm"></a>
@@ -1374,7 +1452,7 @@ restore_command = 'copy "C:\\server\\archivedir\\%f" "%p"'  # Windows
         continue recovery.
 </span>
 <code class="literal">pause</code>の設定の意図した使い方は、このリカバリ対象がリカバリのための最も望ましいポイントかどうかチェックするために、データベースに対して問い合わせを実行できるようにすることです。
-休止された状態は、<code class="function">pg_wal_replay_resume()</code>(<a class="xref" href="functions-admin.html#FUNCTIONS-RECOVERY-CONTROL-TABLE" title="表9.99 リカバリ制御関数">表 9.99</a>参照)の使用により再開することができます。
+休止された状態は、<code class="function">pg_wal_replay_resume()</code>(<a class="xref" href="functions-admin.html#FUNCTIONS-RECOVERY-CONTROL-TABLE" title="表9.100 リカバリ制御関数">表 9.100</a>参照)の使用により再開することができます。
 その後、それはリカバリを終了させます。
 このリカバリ対象が希望の止まるポイントでない場合、サーバをシャットダウンし、リカバリ対象の設定をより後の対象に変更し、リカバリを継続するために再起動してください。
        </p><p>
@@ -1480,4 +1558,4 @@ WAL要約は、先行するバックアップと新しいバックアップの�
 この値が単位なしで指定されると、分として解釈されます。
 デフォルトは10日間です。
 <code class="literal">summarize_wal = off</code>の場合、WAL要約処理が動作しないため、このパラメータの値に関わらず、既存のWAL要約は削除されません。
-      </p></dd></dl></div></div></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="runtime-config-resource.html" title="19.4. 資源の消費">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="runtime-config.html" title="第19章 サーバ設定">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="runtime-config-replication.html" title="19.6. レプリケーション">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">19.4. 資源の消費 </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 18.7文書">ホーム</a></td><td width="40%" align="right" valign="top"> 19.6. レプリケーション</td></tr></table></div></body></html>
+      </p></dd></dl></div></div></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="runtime-config-resource.html" title="19.4. 資源の消費">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="runtime-config.html" title="第19章 サーバ設定">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="runtime-config-replication.html" title="19.6. レプリケーション">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">19.4. 資源の消費 </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 19.0文書">ホーム</a></td><td width="40%" align="right" valign="top"> 19.6. レプリケーション</td></tr></table></div></body></html>

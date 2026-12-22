@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>63.1. インデックスの基本的API構造</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="indexam.html" title="第63章 インデックスアクセスメソッドのインタフェース定義" /><link rel="next" href="index-functions.html" title="63.2. インデックスアクセスメソッド関数" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 18.7文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="indexam.html" title="第63章 インデックスアクセスメソッドのインタフェース定義">第63章 インデックスアクセスメソッドのインタフェース定義</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 18.7 : index-api.html">誤訳等の報告
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>63.1. インデックスの基本的API構造</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="indexam.html" title="第63章 インデックスアクセスメソッドのインタフェース定義" /><link rel="next" href="index-functions.html" title="63.2. インデックスアクセスメソッド関数" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 19.0文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="indexam.html" title="第63章 インデックスアクセスメソッドのインタフェース定義">第63章 インデックスアクセスメソッドのインタフェース定義</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 19.0 : index-api.html">誤訳等の報告
                     </a></div></td></tr><tr><td width="10%" align="left"><a accesskey="p" href="indexam.html" title="第63章 インデックスアクセスメソッドのインタフェース定義">前へ</a> </td><td width="10%" align="left"><a accesskey="u" href="indexam.html" title="第63章 インデックスアクセスメソッドのインタフェース定義">上へ</a></td><td width="60%" align="center">63.1. インデックスの基本的API構造</td><td width="20%" align="right"> <a accesskey="n" href="index-functions.html" title="63.2. インデックスアクセスメソッド関数">次へ</a></td></tr></table><hr /></div><div class="sect1" id="INDEX-API"><div class="titlepage"><div><div><h2 class="title" style="clear: both">63.1. インデックスの基本的API構造 <a href="#INDEX-API" class="id_link">#</a></h2></div></div></div><span class="original">
   &lt;title&gt;Basic API Structure for Indexes&lt;/title&gt;
 </span><p>
@@ -21,9 +21,15 @@
    single argument of type &lt;type&gt;internal&lt;/type&gt; and to return the
    pseudo-type &lt;type&gt;index_am_handler&lt;/type&gt;.  The argument is a dummy value that
    simply serves to prevent handler functions from being called directly from
-   SQL commands.  The result of the function must be a palloc'd struct of
-   type &lt;structname&gt;IndexAmRoutine&lt;/structname&gt;, which contains everything
-   that the core code needs to know to make use of the index access method.
+   SQL commands.
+   The result of the handler function must be a pointer to a permanently
+   allocated struct of type &lt;structname&gt;IndexAmRoutine&lt;/structname&gt;, which
+   contains everything that the core code needs to know to make use of the
+   index access method.  (Typically this struct can be pre-initialized and
+   marked &lt;literal&gt;static const&lt;/literal&gt;; but if that is inconvenient,
+   build it in some long-lived context.  In any case, repeat calls within
+   a process should return the same pointer.  The core code will treat the
+   struct as &lt;literal&gt;const&lt;/literal&gt;, and will never free it.)
    The &lt;structname&gt;IndexAmRoutine&lt;/structname&gt; struct, also called the access
    method's &lt;firstterm&gt;API struct&lt;/firstterm&gt;, includes fields specifying assorted
    fixed properties of the access method, such as whether it can support
@@ -33,13 +39,27 @@
    visible or callable at the SQL level.  The support functions are described
    in &lt;xref linkend="index-functions"/&gt;.
 </span>
-インデックスメソッドのハンドラ関数は、<code class="type">internal</code>型の引数を1つ取り、疑似型<code class="type">index_am_handler</code>を返すものとして宣言しなければなりません。
+《マッチ度[71.418389]》《タグ不一致》インデックスメソッドのハンドラ関数は、<code class="type">internal</code>型の引数を1つ取り、疑似型<code class="type">index_am_handler</code>を返すものとして宣言しなければなりません。
 引数は単にハンドラ関数がSQLコマンドから直接呼び出されるのを防ぐためのダミーの値です。
 関数の結果は型<code class="structname">IndexAmRoutine</code>のpallocされた構造体でなければならず、そこにはインデックスアクセスメソッドを使用するためにコアコードが知っている必要のあるすべてのことが含まれています。
 <code class="structname">IndexAmRoutine</code>構造体は、アクセスメソッドの<em class="firstterm">API構造体</em>とも呼ばれ、複数列のインデックスをサポートするかどうかなどといった、アクセスメソッドに関する様々な既定の属性を指定するフィールドが含まれます。
 さらに重要なことに、この構造体にはアクセスメソッドのサポート関数へのポインタが含まれ、これによってインデックスにアクセスするためのすべての実際の処理が行われます。
 これらのサポート関数は単なるCの関数で、SQLレベルでは見ることも呼び出すこともできません。
 サポート関数は<a class="xref" href="index-functions.html" title="63.2. インデックスアクセスメソッド関数">63.2</a>で説明されています。
+《機械翻訳》インデックスアクセスメソッドハンドラ関数は、タイプの単一引数<code class="type">内部タイプ</code>を受け入れ、結果に対しては擬似<code class="type">index_am_handler</code>を受け入れるように宣言する必要があります。
+引数はダミー値であり、単純にハンドラ関数がSQLコマンドから直接呼び出されないようにする役割を果たします。
+ハンドラ関数の結果は、永続的に割り当てられたタイプの構造体<code class="structname">IndexAmRoutine</code>に対するポインタである必要があります。
+には、コアコードニーズがインデックスアクセスメソッドを使用するために知っておく必要があるすべてのものが包含されます。
+（通常、この構造体は事前に初期化され、マークを付けることができます<code class="literal">static const</code>;しかし、それが不便な場合は、寿命の長いコンテキストにしてください。
+いずれのケースでも、プロセス内で繰り返される呼び出しは、同じである必要があります。
+は構造体を<code class="literal">const</code>として扱い、depすることはありません。
+<code class="structname">IndexAmRoutine</code> structは、アクセスメソッドの<em class="firstterm">API構造体</em>とも呼ばれ、アクセスメソッドのさまざまな固定プロパティを指定するフィールドが含まれています。
+たとえば、この構造体は事前に初期化され、マークを付けることができます。
+さらに重要なのは、この構造体はアクセスメソッド用のサポート関数へのポインタを記録します。
+これらのサポート関数は、インデックスに対する実際の作業をすべて行います。
+これらのサポート関数は、プレーンC関数であり、SQLレベルで呼び出したり、コアコード以外で呼び出したりすることはできません。
+נ関数については<a class="xref" href="index-functions.html" title="63.2. インデックスアクセスメソッド関数">63.2</a>で説明されています。
+レベルフリー複数列包含ビルドSQLサポートアクセス結果make API構造体サポート可視サポートサポート
   </p><p>
 <span class="original">
    The structure &lt;structname&gt;IndexAmRoutine&lt;/structname&gt; is defined thus:
@@ -271,4 +291,4 @@ typedef struct IndexAmRoutine
 個々のタプルを指すのではなく、ブロック範囲を指すアクセスメソッド（<acronym class="acronym">BRIN</acronym>のような）は、<acronym class="acronym">HOT</acronym>最適化を継続できる可能性があります。
 これは、インデックス述語で参照される属性には適用されません。
 そのような属性の更新は常に<acronym class="acronym">HOT</acronym>が無効になります。
-  </p></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="indexam.html" title="第63章 インデックスアクセスメソッドのインタフェース定義">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="indexam.html" title="第63章 インデックスアクセスメソッドのインタフェース定義">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="index-functions.html" title="63.2. インデックスアクセスメソッド関数">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">第63章 インデックスアクセスメソッドのインタフェース定義 </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 18.7文書">ホーム</a></td><td width="40%" align="right" valign="top"> 63.2. インデックスアクセスメソッド関数</td></tr></table></div></body></html>
+  </p></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="indexam.html" title="第63章 インデックスアクセスメソッドのインタフェース定義">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="indexam.html" title="第63章 インデックスアクセスメソッドのインタフェース定義">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="index-functions.html" title="63.2. インデックスアクセスメソッド関数">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">第63章 インデックスアクセスメソッドのインタフェース定義 </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 19.0文書">ホーム</a></td><td width="40%" align="right" valign="top"> 63.2. インデックスアクセスメソッド関数</td></tr></table></div></body></html>

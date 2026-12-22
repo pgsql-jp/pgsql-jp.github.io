@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>58.2. 外部データラッパーのコールバックルーチン</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="fdw-functions.html" title="58.1. 外部データラッパー関数" /><link rel="next" href="fdw-helpers.html" title="58.3. 外部データラッパーヘルパ関数" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 18.7文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="fdwhandler.html" title="第58章 外部データラッパーの作成">第58章 外部データラッパーの作成</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 18.7 : fdw-callbacks.html">誤訳等の報告
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>58.2. 外部データラッパーのコールバックルーチン</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="fdw-functions.html" title="58.1. 外部データラッパー関数" /><link rel="next" href="fdw-helpers.html" title="58.3. 外部データラッパーヘルパ関数" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 19.0文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="fdwhandler.html" title="第58章 外部データラッパーの作成">第58章 外部データラッパーの作成</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 19.0 : fdw-callbacks.html">誤訳等の報告
                     </a></div></td></tr><tr><td width="10%" align="left"><a accesskey="p" href="fdw-functions.html" title="58.1. 外部データラッパー関数">前へ</a> </td><td width="10%" align="left"><a accesskey="u" href="fdwhandler.html" title="第58章 外部データラッパーの作成">上へ</a></td><td width="60%" align="center">58.2. 外部データラッパーのコールバックルーチン</td><td width="20%" align="right"> <a accesskey="n" href="fdw-helpers.html" title="58.3. 外部データラッパーヘルパ関数">次へ</a></td></tr></table><hr /></div><div class="sect1" id="FDW-CALLBACKS"><div class="titlepage"><div><div><h2 class="title" style="clear: both">58.2. 外部データラッパーのコールバックルーチン <a href="#FDW-CALLBACKS" class="id_link">#</a></h2></div></div></div><span class="original">
     &lt;title&gt;Foreign Data Wrapper Callback Routines&lt;/title&gt;
 </span><p>
@@ -1515,7 +1515,7 @@ ExplainForeignModify(ModifyTableState *mtstate,
                      ResultRelInfo *rinfo,
                      List *fdw_private,
                      int subplan_index,
-                     struct ExplainState *es);
+                     ExplainState *es);
 </pre><p>
 
 <span class="original">
@@ -1620,6 +1620,57 @@ AcquireSampleRowsFunc(Relation relation,
 最大<em class="parameter"><code>targrows</code></em>行のランダムサンプルをテーブルから収集し、呼び出し元が提供する<em class="parameter"><code>rows</code></em>配列に格納する必要があります。
 実際に収集された行の数を返す必要があります。
 さらに、テーブルに含まれる有効行と不要行の合計数の見積もりを出力パラメータの<em class="parameter"><code>totalrows</code></em>と<em class="parameter"><code>totaldeadrows</code></em>に返す必要があります。(もしFDWが不要行という概念を持たない場合は<em class="parameter"><code>totaldeadrows</code></em>を0に設定してください。)
+    </p><p>
+</p><pre class="programlisting">
+bool
+ImportForeignStatistics(Relation relation,
+                        List *va_cols,
+                        int elevel);
+</pre><p>
+
+<span class="original">
+     This function is called before the &lt;function&gt;AnalyzeForeignTable&lt;/function&gt;
+     callback function when &lt;xref linkend="sql-analyze"/&gt; is executed on a
+     foreign table, and is used to import remotely-calculated statistics (both
+     table-level and column-level) for the foreign table directly to the local
+     server.
+     &lt;literal&gt;relation&lt;/literal&gt; is the &lt;structname&gt;Relation&lt;/structname&gt; struct
+     describing the target foreign table.  &lt;literal&gt;va_cols&lt;/literal&gt;, if not
+     NIL, contains the columns specified in the &lt;command&gt;ANALYZE&lt;/command&gt;
+     command.  &lt;literal&gt;elevel&lt;/literal&gt; contains a flag indicating a logging
+     level to use.
+     If the function imports the statistics successfully, it should return
+     &lt;literal&gt;true&lt;/literal&gt;.  Otherwise, return &lt;literal&gt;false&lt;/literal&gt;, in
+     which case &lt;function&gt;AnalyzeForeignTable&lt;/function&gt; callback function is
+     called on the foreign table to generate statistics locally, if supported.
+</span>
+《機械翻訳》この関数は、前<code class="function">AnalyzeForeignTable</code><a class="xref" href="sql-analyze.html" title="ANALYZE"><span class="refentrytitle">ANALYZE</span></a>が外部テーブル上で実行された場合のコールバック機能と呼ばれ、リモートで計算された統計処理（テーブルレベルとカラムレベルの両方）を、外部テーブルからローカルサーバに直接インポートするために使用されます。
+<code class="literal">リレーション</code>は、ターゲット外部テーブルを記述する<code class="structname">リレーション</code>構造体です。
+<code class="literal">va_cols</code>NILでない場合は包含<code class="command">ANALYZE</code>コマンド.<code class="literal">elevel</code>包含フラグで指定された列を使用するロギングレベルを示します。
+関数が統計処理を正常にインポートした場合は、結果<code class="literal">真</code>にする必要があります。
+それ以外の場合は、結果<code class="literal">偽</code>になります。
+この場合、<code class="function">AnalyzeForeignTable</code>コールバック関数が外部テーブルで呼び出され、サポートされている場合は、ローカルでが生成されます。
+ケース統計処理
+    </p><p>
+<span class="original">
+     For reference, the logic for calculating statistics in
+     &lt;productname&gt;PostgreSQL&lt;/productname&gt; is found in
+     &lt;filename&gt;src/backend/command/analyze.c&lt;/filename&gt;.
+     It's recommended to import table-level and column-level statistics for the
+     foreign table using &lt;function&gt;import_relation_statistics&lt;/function&gt;,
+     &lt;function&gt;import_attribute_statistics&lt;/function&gt;, and
+     &lt;function&gt;delete_attribute_statistics&lt;/function&gt;.
+</span>
+《機械翻訳》リファレンスについては、<span class="productname">PostgreSQL</span>のロジックを計算するための統計処理は<code class="filename">src/バックエンド/コマンド/ANALYZE.c</code>にあります。
+外部テーブルについては、インポートテーブルレベルとカラムレベル統計処理に<code class="function">import_relation_statistics</code>、<code class="function">import_attribute_statistics</code>、<code class="function">delete_attribute_statistics</code>を使用することをお勧めします。
+    </p><p>
+<span class="original">
+     If the FDW does not support importing remotely-calculated statistics for
+     any tables, the &lt;function&gt;ImportForeignStatistics&lt;/function&gt; pointer can be
+     set to &lt;literal&gt;NULL&lt;/literal&gt;.
+</span>
+《マッチ度[71.111111]》もしFDWが統計情報の収集をどのテーブルについてもサポートしない場合は、<code class="function">AnalyzeForeignTable</code>ポインタを<code class="literal">NULL</code>にすることもできます。
+《機械翻訳》FDWが、どのテーブルに対してもリモートで計算されたサポートをインポートして統計処理を行わない場合、<code class="function">ImportForeignStatistics</code>ポインタは<code class="literal">NULL</code>に設定できます。
     </p></div><div class="sect2" id="FDW-CALLBACKS-IMPORT"><div class="titlepage"><div><div><h3 class="title">58.2.9. <code class="command">IMPORT FOREIGN SCHEMA</code>のためのFDWルーチン <a href="#FDW-CALLBACKS-IMPORT" class="id_link">#</a></h3></div></div></div><span class="original">
     &lt;title&gt;FDW Routines for &lt;command&gt;IMPORT FOREIGN SCHEMA&lt;/command&gt;&lt;/title&gt;
 </span><p>
@@ -1956,4 +2007,4 @@ ReparameterizeForeignPathByChild(PlannerInfo *root, List *fdw_private,
 この関数は、<code class="literal">child_rel</code>で指定された子リレーションの最上位の親によってパラメータ化されたパスを、子リレーションによってパラメータ化されたパスに変換する際に呼び出されます。
 この関数はパスをパラメータ化する、あるいは<code class="structname">ForeignPath</code>の<code class="literal">fdw_private</code>メンバに保存されている式ノードを変換するために使用されます。
 このコールバックは必要に応じて、<code class="literal">reparameterize_path_by_child</code>、<code class="literal">adjust_appendrel_attrs</code>あるいは<code class="literal">adjust_appendrel_attrs_multilevel</code>を呼び出すことができます。
-    </p></div></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="fdw-functions.html" title="58.1. 外部データラッパー関数">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="fdwhandler.html" title="第58章 外部データラッパーの作成">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="fdw-helpers.html" title="58.3. 外部データラッパーヘルパ関数">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">58.1. 外部データラッパー関数 </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 18.7文書">ホーム</a></td><td width="40%" align="right" valign="top"> 58.3. 外部データラッパーヘルパ関数</td></tr></table></div></body></html>
+    </p></div></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="fdw-functions.html" title="58.1. 外部データラッパー関数">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="fdwhandler.html" title="第58章 外部データラッパーの作成">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="fdw-helpers.html" title="58.3. 外部データラッパーヘルパ関数">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">58.1. 外部データラッパー関数 </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 19.0文書">ホーム</a></td><td width="40%" align="right" valign="top"> 58.3. 外部データラッパーヘルパ関数</td></tr></table></div></body></html>

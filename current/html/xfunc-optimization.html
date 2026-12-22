@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>36.11. 関数最適化に関する情報</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="xfunc-c.html" title="36.10. C言語関数" /><link rel="next" href="xaggr.html" title="36.12. ユーザ定義の集約" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 18.7文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="extend.html" title="第36章 SQLの拡張">第36章 <acronym class="acronym">SQL</acronym>の拡張</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 18.7 : xfunc-optimization.html">誤訳等の報告
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>36.11. 関数最適化に関する情報</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="xfunc-c.html" title="36.10. C言語関数" /><link rel="next" href="xaggr.html" title="36.12. ユーザ定義の集約" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 19.0文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="extend.html" title="第36章 SQLの拡張">第36章 <acronym class="acronym">SQL</acronym>の拡張</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 19.0 : xfunc-optimization.html">誤訳等の報告
                     </a></div></td></tr><tr><td width="10%" align="left"><a accesskey="p" href="xfunc-c.html" title="36.10. C言語関数">前へ</a> </td><td width="10%" align="left"><a accesskey="u" href="extend.html" title="第36章 SQLの拡張">上へ</a></td><td width="60%" align="center">36.11. 関数最適化に関する情報</td><td width="20%" align="right"> <a accesskey="n" href="xaggr.html" title="36.12. ユーザ定義の集約">次へ</a></td></tr></table><hr /></div><div class="sect1" id="XFUNC-OPTIMIZATION"><div class="titlepage"><div><div><h2 class="title" style="clear: both">36.11. 関数最適化に関する情報 <a href="#XFUNC-OPTIMIZATION" class="id_link">#</a></h2></div></div></div><span class="original">
    &lt;title&gt;Function Optimization Information&lt;/title&gt;
 </span><a id="id-1.8.3.15.2" class="indexterm"></a><a id="id-1.8.3.15.3" class="indexterm"></a><p>
@@ -39,14 +39,14 @@
    </p><p>
 <span class="original">
     It is also possible to attach a &lt;firstterm&gt;planner support
-    function&lt;/firstterm&gt; to an SQL-callable function (called
+    function&lt;/firstterm&gt; to an SQL-callable function or aggregate (called
     its &lt;firstterm&gt;target function&lt;/firstterm&gt;), and thereby provide
     knowledge about the target function that is too complex to be
     represented declaratively.  Planner support functions have to be
     written in C (although their target functions might not be), so this is
     an advanced feature that relatively few people will use.
 </span>
-SQLで呼び出せる関数（対応する<em class="firstterm">対象関数</em>と呼ばれます）に<em class="firstterm">プランナサポート関数</em>を結び付け、それによって複雑すぎて宣言的に表現できない対象関数に関する知識を提供することも可能です。
+《マッチ度[90.625000]》SQLで呼び出せる関数（対応する<em class="firstterm">対象関数</em>と呼ばれます）に<em class="firstterm">プランナサポート関数</em>を結び付け、それによって複雑すぎて宣言的に表現できない対象関数に関する知識を提供することも可能です。
 （対象関数はそうではありませんが）プランナサポート関数はCで書かなければなりませんので、これは比較的少数の人が使う先進的な機能です。
    </p><p>
 <span class="original">
@@ -107,6 +107,64 @@ supportfn(internal) returns internal
 単純化された式と対象関数の実際の実行が厳密に等しいことを確実にしてください。
    </p><p>
 <span class="original">
+    &lt;literal&gt;SupportRequestSimplify&lt;/literal&gt; is not used
+    for &lt;link linkend="queries-tablefunctions"&gt;set-returning
+    functions&lt;/link&gt;.  Instead, support functions can implement
+    the &lt;literal&gt;SupportRequestInlineInFrom&lt;/literal&gt; request to expand
+    function calls appearing in the &lt;literal&gt;FROM&lt;/literal&gt; clause of a
+    query.  (It's also allowed to support this request for
+    non-set-returning functions, although
+    typically &lt;literal&gt;SupportRequestSimplify&lt;/literal&gt; would serve as
+    well.)  For this request type, a successful result must be
+    a &lt;literal&gt;SELECT&lt;/literal&gt; Query tree, which will replace
+    the &lt;literal&gt;FROM&lt;/literal&gt; item as though a sub-select had been
+    written instead.  The Query tree must appear as it would after parse
+    analysis and rewrite processing.  One way to ensure that that's true
+    is to build an SQL string then feed it
+    through &lt;function&gt;pg_parse_query&lt;/function&gt;
+    and &lt;function&gt;pg_analyze_and_rewrite&lt;/function&gt;, or related
+    functions.  &lt;literal&gt;PARAM_EXTERN&lt;/literal&gt; &lt;structname&gt;Param&lt;/structname&gt;
+    nodes can appear within the Query to represent the function's
+    arguments; they will be replaced by the actual argument expressions.
+    As with &lt;literal&gt;SupportRequestSimplify&lt;/literal&gt;, it is the support
+    function's responsibility that the replacement Query be equivalent to
+    normal execution of the target function.
+</span>
+《機械翻訳》<code class="literal">SupportRequestSimplify</code>は、<a class="link" href="queries-table-expressions.html#QUERIES-TABLEFUNCTIONS" title="7.2.1.4. テーブル関数">集合を戻す関数</a>には使用されません。
+かわりに、サポート関数が<code class="literal">SupportRequestInlineInFrom</code>リクエストを実装して、問い合わせの<code class="literal">FROM</code>句に表示される関数コールを拡張できます。
+（非集合を戻す関数用にこのリクエストをサポートすることもできますが、通常<code class="literal">SupportRequestSimplify</code>も同様に機能します。）
+このリクエストタイプの場合、正常な結果は<code class="literal">セレクト</code>問い合わせツリーである必要があります。
+このは、サブ-セレクトが記述されたかのように<code class="literal">FROM</code>アイテムを置換します。
+問い合わせツリーは、解析の分析および書換え処理後の状態で表示される必要があります。
+真である保証への1つの方法は、ビルドおよびSQL文字列に移動し、<code class="function">pg_parse_query</code>および<code class="function">pg_analyze_and_rewrite</code>または関連する関数を介してフィードすることです。
+<code class="literal">PARAM_EXTERN</code><code class="structname">Param</code>ノードは、問い合わせ内に表示して関数の引数を表すことができます。
+これらは実際の引数式に置換されます。
+<code class="literal">SupportRequestSimplify</code>と同様に、置換された問い合わせが関数の通常の実行と同等になるのはサポート関数の責任です。
+ターゲット
+   </p><p>
+<span class="original">
+    Aggregate function calls can also be simplified during planning.  For
+    example, &lt;literal&gt;COUNT(&lt;replaceable&gt;x&lt;/replaceable&gt;)&lt;/literal&gt; can be
+    replaced by &lt;literal&gt;COUNT(*)&lt;/literal&gt;
+    when &lt;replaceable&gt;x&lt;/replaceable&gt; is known to not be null.  This can be
+    done by a support function that implements
+    the &lt;literal&gt;SupportRequestSimplifyAggref&lt;/literal&gt; request type.  The
+    support function will be called for each instance of its target aggregate
+    found in a query parse tree.  If it finds that the particular call can be
+    replaced, it can build and return a new node, usually another aggregate
+    call, leaving the node it was given unmodified.  As with
+    &lt;literal&gt;SupportRequestSimplify&lt;/literal&gt;, it is the support function's
+    responsibility that the replacement be equivalent to normal execution of
+    the target aggregate.
+</span>
+《機械翻訳》集約関数コールは、計画中に簡略化することもできます。
+例では、<code class="literal">COUNT(<em class="replaceable"><code>x</code></em>)</code>は、<em class="replaceable"><code>x</code></em>がNULLでないことがわかっている場合、<code class="literal">COUNT(*)</code>に置き換えることができます。
+これは、<code class="literal">SupportRequestSimplifyAggref</code>サポートタイプを実装しているリクエスト関数によって行うことができます。
+サポート関数は、問い合わせ構文解析ツリーで検出されたターゲット集約の各インスタンスに対して呼び出されます。
+特定の呼び出しを置き換えることができると判断した場合は、ビルドと結果を新しいノード（通常は別の集約呼び出し）に置き換え、ノードは変更されないままにしておきます。
+<code class="literal">SupportRequestSimplify</code>と同様に、置き換えがターゲット集約の通常の実行と同等になることは、サポート関数の責任です。
+   </p><p>
+<span class="original">
     For target functions that return &lt;type&gt;boolean&lt;/type&gt;, it is often useful to estimate
     the fraction of rows that will be selected by a &lt;literal&gt;WHERE&lt;/literal&gt; clause using that
     function.  This can be done by a support function that implements
@@ -150,4 +208,4 @@ supportfn(internal) returns internal
 変換された句は、正確にその関数の条件と等しいか幾分弱い（すなわち、関数の条件が受け付けない値も受け付けるかもしれません）でしょう。
 後者の場合、インデックスの条件は<em class="firstterm">損失がある</em>と言われます。それでもインデックスのスキャンには使えますが、それが本当に<code class="literal">WHERE</code>条件を満たすのかどうか、インデックスにより返された各行に対して関数呼び出しを実行しないといけません。
 そのような条件を作るには、サポート関数は<code class="literal">SupportRequestIndexCondition</code>リクエスト型を実装しなければなりません。
-   </p></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="xfunc-c.html" title="36.10. C言語関数">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="extend.html" title="第36章 SQLの拡張">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="xaggr.html" title="36.12. ユーザ定義の集約">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">36.10. C言語関数 </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 18.7文書">ホーム</a></td><td width="40%" align="right" valign="top"> 36.12. ユーザ定義の集約</td></tr></table></div></body></html>
+   </p></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="xfunc-c.html" title="36.10. C言語関数">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="extend.html" title="第36章 SQLの拡張">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="xaggr.html" title="36.12. ユーザ定義の集約">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">36.10. C言語関数 </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 19.0文書">ホーム</a></td><td width="40%" align="right" valign="top"> 36.12. ユーザ定義の集約</td></tr></table></div></body></html>

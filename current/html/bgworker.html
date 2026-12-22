@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>第46章 バックグラウンドワーカープロセス</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="spi-examples.html" title="45.6. 例" /><link rel="next" href="logicaldecoding.html" title="第47章 ロジカルデコーディング" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 18.7文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="server-programming.html" title="パート V. サーバプログラミング">パート V. サーバプログラミング</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 18.7 : bgworker.html">誤訳等の報告
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8" /><title>第46章 バックグラウンドワーカープロセス</title><link rel="stylesheet" type="text/css" href="stylesheet.css" /><link rev="made" href="pgsql-docs@lists.postgresql.org" /><meta name="generator" content="DocBook XSL Stylesheets Vsnapshot" /><link rel="prev" href="spi-examples.html" title="45.6. 例" /><link rel="next" href="logicaldecoding.html" title="第47章 ロジカルデコーディング" /><meta name="viewport" content="width=device-width,initial-scale=1.0" /></head><body id="docContent" class="container-fluid col-10"><div class="other_version"><a href="https://www.postgresql.jp/document/">バージョンごとのドキュメント一覧</a></div><div class="navheader"><table width="100%" summary="Navigation header"><tr><th colspan="4" align="center"><a accesskey="h" href="index.html">PostgreSQL 19.0文書</a></th></tr><tr><td width="10%" align="left"></td><td width="10%" align="left"></td><td width="60%" align="center"><a href="server-programming.html" title="パート V. サーバプログラミング">パート V. サーバプログラミング</a></td><td width="20%" align="right"><div class="actions"><a class="issue" title="github" href="https://github.com/pgsql-jp/jpug-doc/issues/new?template=bug_report.yml&amp;what-happened=version 19.0 : bgworker.html">誤訳等の報告
                     </a></div></td></tr><tr><td width="10%" align="left"><a accesskey="p" href="spi-examples.html" title="45.6. 例">前へ</a> </td><td width="10%" align="left"><a accesskey="u" href="server-programming.html" title="パート V. サーバプログラミング">上へ</a></td><td width="60%" align="center">第46章 バックグラウンドワーカープロセス</td><td width="20%" align="right"> <a accesskey="n" href="logicaldecoding.html" title="第47章 ロジカルデコーディング">次へ</a></td></tr></table><hr /></div><div class="chapter" id="BGWORKER"><div class="titlepage"><div><div><h2 class="title">第46章 バックグラウンドワーカープロセス</h2></div></div></div><span class="original">
  &lt;title&gt;Background Worker Processes&lt;/title&gt;
 </span><a id="id-1.8.13.2" class="indexterm"></a><a id="id-1.8.13.3" class="indexterm"></a><p>
@@ -114,7 +114,29 @@ typedef struct BackgroundWorker
 <a id="id-1.8.13.9.2.2.2.1.1" class="indexterm"></a>
 トランザクションや問い合わせの実行が出来るデータベース接続を要求します。
 <code class="literal">BGWORKER_BACKEND_DATABASE_CONNECTION</code>を使用してデータベースに接続するバックグラウンドワーカーは<code class="literal">BGWORKER_SHMEM_ACCESS</code>を使用して共有メモリにアタッチしなければなりません。さもなければ起動時に失敗します。
-      </p></dd></dl></div><p>
+      </p></dd><dt><span class="term"><code class="literal">BGWORKER_INTERRUPTIBLE</code></span></dt><dd><p>
+<span class="original">
+      &lt;indexterm&gt;&lt;primary&gt;BGWORKER_INTERRUPTIBLE&lt;/primary&gt;&lt;/indexterm&gt;
+      Requests termination of the background worker when its connected database is
+      dropped, renamed, moved to a different tablespace, or used as a template for
+      &lt;command&gt;CREATE DATABASE&lt;/command&gt;. Specifically, a termination signal is
+      sent when any of these commands affect the worker's database:
+</span>
+《機械翻訳》<a id="id-1.8.13.9.2.3.2.1.1" class="indexterm"></a>バックグラウンドワーカーの終了を要求します。
+この要求が行われるのは、データベースの接続が削除された場合、名前が変更された場合、別のテーブルスペースに移動された場合、または次の目的のためのテンプレートとして使用された場合です<code class="command">CREATE DATABASE</code>。
+特に、次のコマンドのいずれかがワーカーのデータベースに影響する場合は、終了シグナルが送信されます:
+      </p><div class="itemizedlist"><ul class="itemizedlist" style="list-style-type: disc; "><li class="listitem"><p><code class="command">DROP DATABASE</code></p></li><li class="listitem"><p><code class="command">ALTER DATABASE RENAME
+       TO</code></p></li><li class="listitem"><p><code class="command">ALTER DATABASE SET
+       TABLESPACE</code></p></li><li class="listitem"><p><code class="command">CREATE DATABASE</code></p></li></ul></div><p>
+<span class="original">
+      The worker is then restarted or unregistered as after any other exit,
+      depending on its exit code and &lt;structfield&gt;bgw_restart_time&lt;/structfield&gt;.
+      Requires both &lt;literal&gt;BGWORKER_SHMEM_ACCESS&lt;/literal&gt; and
+      &lt;literal&gt;BGWORKER_BACKEND_DATABASE_CONNECTION&lt;/literal&gt;.
+</span>
+《機械翻訳》その後、ワーカーは、その出口コードと<code class="structfield">bgw_restart_time</code>に応じて、他の出口の後と同様に再開または登録解除されます。
+<code class="literal">BGWORKER_SHMEM_ACCESS</code>と<code class="literal">BGWORKER_BACKEND_DATABASE_CONNECTION</code>の両方が必要です。
+     </p></dd></dl></div><p>
 
   </p><p>
 <span class="original">
@@ -250,6 +272,8 @@ Windowsの（どこか他の場所で<code class="literal">EXEC_BACKEND</code>�
 データベースを切り替えることができません。
   </p><p>
 <span class="original">
+   A well-behaved background worker must react promptly to standard signals
+   that the postmaster uses to control its child processes.
    Signals are initially blocked when control reaches the
    background worker's main function, and must be unblocked by it; this is to
    allow the process to customize its signal handlers, if necessary.
@@ -257,9 +281,23 @@ Windowsの（どこか他の場所で<code class="literal">EXEC_BACKEND</code>�
    &lt;function&gt;BackgroundWorkerUnblockSignals&lt;/function&gt; and blocked by calling
    &lt;function&gt;BackgroundWorkerBlockSignals&lt;/function&gt;.
 </span>
-バックグラウンドワーカーのメイン関数に制御が達したとき、シグナルは最初にブロックされています。このブロックは解除されなければなりません。
+《マッチ度[71.936759]》バックグラウンドワーカーのメイン関数に制御が達したとき、シグナルは最初にブロックされています。このブロックは解除されなければなりません。
 これは、必要に応じてプロセスがシグナルハンドラをカスタマイズできるようにするためです。
 シグナルは、新しいプロセスで<code class="function">BackgroundWorkerUnblockSignals</code>を呼び出すことにより解除でき、<code class="function">BackgroundWorkerBlockSignals</code>を呼び出すことでブロックできます。
+《機械翻訳》正常に動作するバックグラウンドワーカーは、postmasterが子プロセスをコントロールするために使用する標準的なシグナルに対して、即座に反応しなければなりません。
+シグナルは、コントロールがバックグラウンドワーカーのメイン関数に到達したときに最初にブロックされ、それによってブロックを解除する必要があります。
+これは、必要に応じて、プロセスがカスタマイズのシグナルハンドラに到達できるようにするためです。
+シグナルは、新しいプロセスで<code class="function">BackgroundWorkerUnblockSignals</code>を呼び出すことによってブロックを解除でき、<code class="function">BackgroundWorkerBlockSignals</code>を呼び出すことによってブロックできます。
+  </p><p>
+<span class="original">
+   The default signal handlers merely set interrupt flags
+   that are processed later by &lt;function&gt;CHECK_FOR_INTERRUPTS()&lt;/function&gt;.
+   &lt;function&gt;CHECK_FOR_INTERRUPTS()&lt;/function&gt; should be called in any
+   long-running loop to ensure that the background worker doesn't prevent the
+   system from shutting down in a timely fashion.
+</span>
+《機械翻訳》デフォルトのシグナルハンドラは単に、後で<code class="function">CHECK_FOR_INTERRUPTS()</code>.によって処理される割込みフラグを設定するだけです。
+<code class="function">CHECK_FOR_INTERRUPTS()</code>保証への長期にわたるループでは、バックグラウンドワーカーがシステムがダウンを適時に閉鎖するのを妨げないように呼び出されるべきです。
   </p><p>
 <span class="original">
    If &lt;structfield&gt;bgw_restart_time&lt;/structfield&gt; for a background worker is
@@ -376,4 +414,4 @@ postmasterがバックグラウンドワーカーを開始しようと試みた�
    &lt;xref linkend="guc-max-worker-processes"/&gt;.
 </span>
 登録できるバックグラウンドワーカーの最大数は<a class="xref" href="runtime-config-resource.html#GUC-MAX-WORKER-PROCESSES">max_worker_processes</a>によって制限されています。
-  </p></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="spi-examples.html" title="45.6. 例">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="server-programming.html" title="パート V. サーバプログラミング">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="logicaldecoding.html" title="第47章 ロジカルデコーディング">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">45.6. 例 </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 18.7文書">ホーム</a></td><td width="40%" align="right" valign="top"> 第47章 ロジカルデコーディング</td></tr></table></div></body></html>
+  </p></div><div class="navfooter"><hr /><table width="100%" summary="Navigation footer"><tr><td width="40%" align="left"><a accesskey="p" href="spi-examples.html" title="45.6. 例">前へ</a> </td><td width="20%" align="center"><a accesskey="u" href="server-programming.html" title="パート V. サーバプログラミング">上へ</a></td><td width="40%" align="right"> <a accesskey="n" href="logicaldecoding.html" title="第47章 ロジカルデコーディング">次へ</a></td></tr><tr><td width="40%" align="left" valign="top">45.6. 例 </td><td width="20%" align="center"><a accesskey="h" href="index.html" title="PostgreSQL 19.0文書">ホーム</a></td><td width="40%" align="right" valign="top"> 第47章 ロジカルデコーディング</td></tr></table></div></body></html>
