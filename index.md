@@ -13,7 +13,7 @@ last-updated: 2026-12-20 07:10:36 JST
 
 | HTML （オンライン）        | PDF                                         |
 |:---------------------------|:-------------------------------------------:|
-| [html](jpug-doc/19.0/html) | [PDF](jpug-doc/19.0/postgresql-19.0-A4.pdf) |
+| [html](current/html) | [PDF](current/postgres-A4.pdf) |
 
 ### 最新 PostgreSQL 18
 
