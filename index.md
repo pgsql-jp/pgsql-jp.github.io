@@ -7,7 +7,7 @@ layout: default
 
 ## 最新
 
-last-updated: 2026-12-22 09:52:07 JST
+last-updated: 2026-12-28 07:57:46 JST
 
 ### 最新 PostgreSQL 19
 
