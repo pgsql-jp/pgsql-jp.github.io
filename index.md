@@ -25,6 +25,7 @@ last-updated: 2026-12-29 11:27:39 JST
 
 | HTML （オンライン）           | PDF                                            | EPUB                                          | man                                     | 更新日     |
 |:------------------------------|:----------------------------------------------:|:---------------------------------------------:|:---------------------------------------:|:----------:|
+| [18.7](jpug-doc/18.7/html/)   | [PDF](jpug-doc/18.7/postgresql-18.7-A4.pdf)    | [EPUB](jpug-doc/18.7/postgresql-18.7.epub)    | [man.tar.gz](jpug-doc/18.7/man.tar.gz)  | 2027-01-02 |
 | [18.6](jpug-doc/18.6/html/)   | [PDF](https://github.com/pgsql-jp/jpug-doc/releases/download/pg186doc/postgres-A4.pdf) | [EPUB](https://github.com/pgsql-jp/jpug-doc/releases/download/pg186doc/postgres.epub)    | [man.tar.gz](https://github.com/pgsql-jp/jpug-doc/releases/download/pg186doc/man.tar.gz) | 2026-11-17 |
 | [18.4](jpug-doc/18.4/html/)   | [PDF](https://github.com/pgsql-jp/jpug-doc/releases/download/pg184tail2/postgres-A4.pdf) | [EPUB](https://github.com/pgsql-jp/jpug-doc/releases/download/pg184tail2/postgres.epub)    | [man.tar.gz](https://github.com/pgsql-jp/jpug-doc/releases/download/pg184tail2/man.tar.gz) | 2026-08-14 |
 | [18.3](jpug-doc/18.3/html/)   | [PDF](https://github.com/pgsql-jp/jpug-doc/releases/download/pg183tail2/postgres-A4.pdf) | [EPUB](https://github.com/pgsql-jp/jpug-doc/releases/download/pg183tail2/postgres.epub)    | [man.tar.gz](https://github.com/pgsql-jp/jpug-doc/releases/download/pg183tail2/man.tar.gz)  | 2026-05-18 |
