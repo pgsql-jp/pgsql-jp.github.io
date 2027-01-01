@@ -41,27 +41,13 @@ jobs:
         rm -R current/*
         cp -aR tmp-jpug-doc/doc/src/sgml/html current/
         cp -a tmp-jpug-doc/doc/src/sgml/postgres-A4.pdf current/
-    - name: Fetch and switch branch
-      run: |
-        cd tmp-jpug-doc
-        git fetch origin doc_ja_18_7:doc_ja_18_7
-        git switch doc_ja_18_7
-    - name: build18
-      working-directory: tmp-jpug-doc
-      run: |
-        ./configure
-        cd doc/src/sgml
-        rm -R html
-        make clean
-        make ORIGINAL=1 html
-        make postgres-A4.pdf
-    - name: copy 18.7
+    - name: copy 19.0
       if: success()
       run: |
-        mkdir -p jpug-doc/18.7
-        find jpug-doc/18.7 -mindepth 1 -maxdepth 1 -exec rm -R -- {} +
-        cp -aR tmp-jpug-doc/doc/src/sgml/html jpug-doc/18.7/
-        cp -a tmp-jpug-doc/doc/src/sgml/postgres-A4.pdf jpug-doc/18.7/postgresql-18.7-A4.pdf
+        mkdir -p jpug-doc/19.0
+        find jpug-doc/19.0 -mindepth 1 -maxdepth 1 -exec rm -R -- {} +
+        cp -aR tmp-jpug-doc/doc/src/sgml/html jpug-doc/19.0/
+        cp -a tmp-jpug-doc/doc/src/sgml/postgres-A4.pdf jpug-doc/19.0/postgresql-19.0-A4.pdf
     - name: setup git config
       run: |
           # setup the username and email. I tend to use 'GitHub Actions Bot' with no email by default
@@ -70,10 +56,10 @@ jobs:
     - name: commit push
       run: |
         git add -N current
-        git add -N jpug-doc/18.7/
+        git add -N jpug-doc/19.0/
         if ! git diff --name-only current|grep -E -v "bookindex.html|postgres-A4.pdf" ;
         then
-          if ! git diff --name-only jpug-doc/18.7/|grep -E -v "bookindex.html|postgresql-18.7-A4.pdf" ;
+          if ! git diff --name-only jpug-doc/19.0/|grep -E -v "bookindex.html|postgresql-19.0-A4.pdf" ;
           then
             echo "Do not update"
             exit 0
@@ -82,6 +68,6 @@ jobs:
         echo "Update because there is a difference"
         sed -i -e "s/last-updated:.*$/last-updated: $(TZ=Asia/Tokyo date "+%Y-%m-%d %T %Z")/" index.md
         sed -i -e "s/<em id=\"update\">.*<\/em>/<em id=\"update\">$(TZ=Asia/Tokyo date "+%Y-%m-%d")<\/em>/" index.md
-        git add -A current jpug-doc/18.7/ index.md
+        git add -A current jpug-doc/19.0/ index.md
         git commit -m "by GitHub Actions [skip ci]"
         git push origin master

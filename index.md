@@ -9,17 +9,15 @@ layout: default
 
 last-updated: 2026-12-29 11:27:39 JST
 
-### 最新 PostgreSQL 19
-
 | HTML （オンライン）        | PDF                                         |
 |:---------------------------|:-------------------------------------------:|
-| [html](current/html) | [PDF](current/postgres-A4.pdf) |
+| [html](current/html)       | [PDF](current/postgres-A4.pdf)              |
 
-### 最新 PostgreSQL 18
+### PostgreSQL 19
 
-| HTML （オンライン）        | PDF                            |
-|:---------------------------|:------------------------------:|
-| [html](jpug-doc/18.7/html)       | [PDF](jpug-doc/18.7/postgresql-18.7-A4.pdf) |
+| HTML （オンライン）           | PDF                                            | EPUB                                          | man                                     | 更新日     |
+|:------------------------------|:----------------------------------------------:|:---------------------------------------------:|:---------------------------------------:|:----------:|
+| [19.0](jpug-doc/19.0/html/)   | [PDF](jpug-doc/19.0/postgresql-19.0-A4.pdf)    |                                               |                                         |            |
 
 ### PostgreSQL 18
 
